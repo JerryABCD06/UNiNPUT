@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">UNiNPUT</string>
+    <string name="ime_name">UNiNPUT</string>
+    <string name="ime_subtype_label">UNiNPUT / HEX</string>
+    <string name="settings_title">UNiNPUT</string>
+    <string name="settings_subtitle">HEX IME / UNICODE</string>
+</resources>

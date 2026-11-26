@@ -1,0 +1,5 @@
+AOSP KeypressStandard (keypress_standard.ogg)
+Copyright (C) 2017 The Android Open Source Project
+Source: https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/data/sounds/effects/ogg/
+Licensed under the Apache License, Version 2.0.
+Full license text: Apache-2.0.txt in this directory.

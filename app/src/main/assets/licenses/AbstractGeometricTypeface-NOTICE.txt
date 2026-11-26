@@ -1,0 +1,5 @@
+Abstract Geometric Typeface — used by UNiNPUT Flat theme keyboard.
+Font file: AbstractGeometricTypeface-Regular.otf
+Family: Abstract Geometric Typeface (Regular v1.100)
+The font name table says "All rights reserved." Embedded with the project
+owner's authorization; do not redistribute as a standalone font.
