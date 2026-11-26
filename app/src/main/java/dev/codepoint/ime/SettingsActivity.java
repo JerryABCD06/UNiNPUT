@@ -624,7 +624,7 @@ public class SettingsActivity extends Activity {
 
     private void buildFooter(LinearLayout column) {
         TextView footer = new TextView(this);
-        footer.setText("v2.5.1  ·  UNiNPUT  ·  PORTED FROM THE 16-KEY HTML PROTOTYPE  ·  NO NETWORK / NO THIRD-PARTY LIBS");
+        footer.setText("v2.5.2  ·  UNiNPUT  ·  PORTED FROM THE 16-KEY HTML PROTOTYPE  ·  NO NETWORK / NO THIRD-PARTY LIBS");
         footer.setTypeface(palette.labelTypeface());
         footer.setTextSize(TypedValue.COMPLEX_UNIT_PX, dp(7.5f));
         footer.setLetterSpacing(0.06f);

@@ -37,7 +37,7 @@ pwsh -File codepoint-ime\tools\install.ps1
 5. 在「试打」框里输入 `4F60`，回车，得到「你」。
 
 > 系统可能提示「此输入法可以收集你输入的文本」——这是 Android 对所有第三方输入法的通用警告。
-> 本应用没有任何权限、没有网络代码，下面「隐私」一节有复核命令。
+> 本应用只声明 `VIBRATE` 这一项 normal 权限（Android 16 系统 IME 导航栏的小地球点击反馈需要它），没有网络代码；下面「隐私」一节有复核命令。
 
 ## 3. 键盘长什么样
 
@@ -247,12 +247,12 @@ pwsh -File codepoint-ime\tools\install.ps1
 
 ## 5. 隐私与安全
 
-- APK 不声明任何权限：不联网、不读取剪贴板、不写文件、不收集统计。
+- APK 只声明 `android.permission.VIBRATE`（安装时授予，无运行时弹窗）：不联网、不读取剪贴板、不写文件、不收集统计。
 - 输入内容只通过 `InputConnection` 交给当前输入框，键盘进程不保存。
 - 自我复核：
 
 ```powershell
-# 应当只输出 package: dev.codepoint.ime，没有任何 uses-permission
+# 应当输出 package: dev.codepoint.ime 和 uses-permission: android.permission.VIBRATE
 & "$env:LOCALAPPDATA\Android\Sdk\build-tools\36.0.0\aapt2.exe" dump permissions `
   codepoint-ime\dist\codepoint-ime.apk
 ```

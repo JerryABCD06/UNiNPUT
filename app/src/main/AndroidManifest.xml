@@ -6,6 +6,10 @@
         android:minSdkVersion="21"
         android:targetSdkVersion="36" />
 
+    <!-- The Android 16 IME navigation bar (including its globe key) calls
+         Vibrator.vibrate() inside this process for its click feedback. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"

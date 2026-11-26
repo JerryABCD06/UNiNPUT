@@ -352,6 +352,10 @@ window.getDecorView().setBackgroundColor(Theme.PAPER);        // decor 层
   SoundPool 预加载（USAGE_ASSISTANCE_SONIFICATION），`onDetachedFromWindow` 释放；
   关闭系统 click，避免与内置/自定义音效重复。**该 OGG 必须以 Stored 方式打包**：
   `SoundPool.load(Context, resId, ...)` 需要未压缩资源，压缩后可能返回失败且无声音。
+- **权限面**：Manifest 只声明 `android.permission.VIBRATE`。Android 16 的系统 IME
+  导航栏（小地球等）在输入法进程内调用 `Vibrator.vibrate()` 做点击反馈；未声明时
+  主线程会抛 `SecurityException`，进程被杀。这个调用位于系统 `NavigationBarView`，
+  应用代码无法 catch，只能声明 normal 权限。
 - **安全区**：`SafeInsets` 统一取 `systemBars`、`displayCutout`、
   `mandatorySystemGestures`、`systemOverlays`、`tappableElement` 的并集；
   键盘只把 cutout 计入顶部，设置页计入状态栏；左右为导航栏/挖孔/overlay 的最大值，

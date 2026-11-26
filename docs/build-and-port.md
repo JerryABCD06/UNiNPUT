@@ -73,8 +73,8 @@ pwsh -File tools\install.ps1               # 安装 + 启用 + 选中 + 打开�
 `build.ps1` 顶部：
 
 ```powershell
-$VersionCode = 26
-$VersionName = "2.5.1"
+$VersionCode = 27
+$VersionName = "2.5.2"
 $MinSdk = 21
 $TargetSdk = 36
 ```
@@ -211,6 +211,7 @@ adb shell am start -n dev.codepoint.ime/.SettingsActivity
 42. Flat 用 AGT ink bbox 校准基线；Current footer 去掉长按提示；Material/Flat 收掉多余底部空隙。
 43. 内置 AOSP KeypressStandard 为「咚咚声」，Apache-2.0 NOTICE 随 assets 提供；自定义音效仍走文件选择器。
 44. 打包时 `.ogg` 必须 Stored（不压缩），否则 `SoundPool.load(context, resId)` 无法打开；当前 build.ps1 的 repack 已对 .ogg 使用 NoCompression。
+45. Manifest 必须声明 `android.permission.VIBRATE`：Android 16 系统 IME 导航栏的小地球点击会在本进程调用 `Vibrator.vibrate()`，未声明会抛 `SecurityException` 并杀进程。
 
 自动化读取输入框文本：
 

@@ -103,6 +103,14 @@ Android 输入法和网页有一个根本区别：**IME 只负责产生文本，
 `HEX IME / UNICODE`，比原来的 `CODE POINT IME / UNICODE` 更贴近新版品牌。
 
 
+## 2.5.2：小地球崩溃修复
+
+- vivo V2361A / Android 16 上，系统 IME 导航栏的小地球点击会在输入法进程内调用
+  `Vibrator.vibrate()`；应用未声明 `VIBRATE`，主线程抛 `SecurityException`，进程被杀。
+- 这个调用在系统 `NavigationBarView` 内，应用代码无法 catch；必须声明 normal 权限
+  `android.permission.VIBRATE`。
+- 崩溃造成的键盘消失、切不过去、设置看似回退，都是同一次进程终止的连锁现象。
+
 ## 2.5.1：咚咚声加载修复
 
 - AOSP OGG 原本在 APK 重打包时被 Deflate 压缩；`SoundPool.load(context, resId)`

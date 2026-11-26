@@ -1,3 +1,12 @@
+## 2.5.2 — 2026-11-26
+
+- **修复小地球切换导致输入法崩溃**：Android 16 系统 IME 导航栏点击小地球时，会在
+  输入法进程内调用 `Vibrator.vibrate()`；未声明 `VIBRATE` 会抛 `SecurityException`，
+  主线程崩溃、进程被杀，表现为键盘消失/切换失败/设置回退。
+- 新增 `android.permission.VIBRATE`（normal 权限，安装时授予，无运行时弹窗）。
+- 权限面从“零权限”调整为“仅振动权限”；仍无网络、存储、剪贴板权限。
+- `versionCode 27` / `versionName 2.5.2`；APK 约 426 KB。
+
 ## 2.5.1 — 2026-11-26
 
 - 修复「咚咚声」没有声音：AOSP OGG 在 APK 重打包时被 Deflate 压缩，SoundPool 无法
