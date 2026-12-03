@@ -1,4 +1,6 @@
 import dev.codepoint.ime.core.Codepoint;
+import dev.codepoint.ime.core.InputSession;
+import dev.codepoint.ime.core.InputState;
 
 /**
  * Plain JVM checks for the Unicode/presentation rules of the keyboard.
@@ -15,6 +17,8 @@ public final class CodepointTest {
         invisibility();
         display();
         hexDigits();
+        inputState();
+        inputSession();
 
         System.out.println();
         if (failures == 0) {
@@ -73,6 +77,52 @@ public final class CodepointTest {
     private static void hexDigits() {
         expect("lowercase hex key", Codepoint.toHex('a'), "A");
         expect("digit hex key", Codepoint.toHex('7'), "7");
+    }
+
+    private static void inputState() {
+        InputState empty = InputState.empty();
+        check("empty state", empty.isEmpty() && empty.codePoint == -1 && !empty.valid);
+
+        InputState a = InputState.fromDigits("41");
+        check("A valid", a.valid && a.codePoint == 0x41 && !a.invisible);
+        check("A code text", a.codeText().equals("U+0041"));
+
+        InputState surrogate = InputState.fromDigits("D800");
+        check("surrogate invalid", !surrogate.valid && surrogate.codePoint == 0xD800);
+
+        InputState space = InputState.fromDigits("20");
+        check("space invisible", space.valid && space.invisible);
+
+        InputState tooLong = InputState.fromDigits("1234567");
+        check("state truncates to six", tooLong.digits.length() == 6
+                && tooLong.codePoint == 0x123456);
+    }
+
+    private static void inputSession() {
+        InputSession session = new InputSession();
+        check("session starts empty", session.isEmpty());
+
+        for (int i = 0; i < 6; i++) {
+            check("append " + i, session.append('A'));
+        }
+        check("six digits", session.state().digits.equals("AAAAAA"));
+        check("seventh rejected", !session.append('B'));
+
+        check("backspace", session.backspace());
+        expect("five digits", session.state().digits.length(), 5);
+        while (session.backspace()) {
+            // drain
+        }
+        check("drained", session.isEmpty() && session.state().codePoint == -1);
+        check("backspace empty false", !session.backspace());
+
+        session.append('4');
+        session.append('F');
+        session.append('6');
+        session.append('0');
+        check("4F60", session.state().codePoint == 0x4F60);
+        session.clear();
+        check("clear", session.isEmpty());
     }
 
     private static void expect(String label, int actual, int expected) {

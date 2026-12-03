@@ -11,9 +11,8 @@ import android.view.View;
 import dev.codepoint.ime.R;
 
 /**
- * The new U+ tile, clipped to a rounded square. Used by the settings header and
- * the keyboard preview badge. The underlying {@code logo_mark} vector includes
- * the ink tile, acid U and coral plus.
+ * The framed U+ logo. The new SVG is drawn at the exact drawable bounds inside
+ * the existing rounded frame and border; only the logo artwork changes.
  */
 public final class LogoView extends View {
 
@@ -29,7 +28,7 @@ public final class LogoView extends View {
         mark = context.getDrawable(R.drawable.logo_mark);
         radiusPx = Theme.dp(context, radiusDp);
         Theme.Palette palette = Theme.palette(context);
-        borderColor = palette.dark ? 0x33F2ECDF : 0x24161511;
+        borderColor = palette.logoBorder();
         border.setStyle(Paint.Style.STROKE);
         border.setStrokeWidth(Math.max(1f, getResources().getDisplayMetrics().density));
     }

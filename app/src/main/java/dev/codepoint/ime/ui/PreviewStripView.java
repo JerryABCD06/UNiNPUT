@@ -1,6 +1,6 @@
 package dev.codepoint.ime.ui;
 
-import dev.codepoint.ime.Prefs;
+import dev.codepoint.ime.AppearanceConfig;
 import dev.codepoint.ime.R;
 
 import android.animation.ValueAnimator;
@@ -14,11 +14,16 @@ import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
+import android.os.Bundle;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.animation.DecelerateInterpolator;
 
 import dev.codepoint.ime.core.Codepoint;
+import dev.codepoint.ime.core.InputState;
 
 /**
  * The dark "suggestion" strip of the prototype, rebuilt as the keyboard's
@@ -32,6 +37,10 @@ import dev.codepoint.ime.core.Codepoint;
  * committed -- the preview is not a picture of a font, it is the character.
  */
 public final class PreviewStripView extends View {
+
+    public interface OnLogoClickListener {
+        void onLogoClick();
+    }
 
     private final float density;
     private final Paint mono = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -47,9 +56,18 @@ public final class PreviewStripView extends View {
     private final Path clipPath = new Path();
     private final Path logoClip = new Path();
     private final Drawable logo;
+    private final Drawable gear;
+    private final boolean logoAsGear;
+    private final int touchSlop;
 
+    private OnLogoClickListener logoClickListener;
+    private float downX;
+    private float downY;
+    private boolean logoPressed;
+
+    private InputState state = InputState.empty();
     private String digits = "";
-    private int mode = Prefs.PREVIEW_COMPACT;
+    private int mode = 0;
     private int codePoint = -1;
     private boolean valid;
     private boolean invisible;
@@ -58,8 +76,8 @@ public final class PreviewStripView extends View {
     private ValueAnimator flashAnimator;
 
     public void setMode(int mode) {
-        this.mode = mode == Prefs.PREVIEW_FAITHFUL
-                ? Prefs.PREVIEW_FAITHFUL : Prefs.PREVIEW_COMPACT;
+        this.mode = mode == AppearanceConfig.PREVIEW_FAITHFUL
+                ? AppearanceConfig.PREVIEW_FAITHFUL : 0;
         invalidate();
     }
 
@@ -67,11 +85,17 @@ public final class PreviewStripView extends View {
         return mode;
     }
 
-    public PreviewStripView(Context context) {
+    public PreviewStripView(Context context, int previewMode, Theme.Palette palette,
+                            boolean logoAsGear) {
         super(context);
         density = getResources().getDisplayMetrics().density;
-        palette = Theme.palette(context);
+        this.logoAsGear = logoAsGear;
+        this.touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
+        this.mode = previewMode == AppearanceConfig.PREVIEW_FAITHFUL
+                ? AppearanceConfig.PREVIEW_FAITHFUL : 0;
+        this.palette = palette;
         logo = context.getDrawable(R.drawable.logo_mark);
+        gear = context.getDrawable(R.drawable.ic_settings_gear);
 
         mono.setTypeface(Theme.mono());
         mono.setTextAlign(Paint.Align.LEFT);
@@ -93,62 +117,53 @@ public final class PreviewStripView extends View {
 
         setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
-        setContentDescription("UNiNPUT 码点预览，尚未输入");
+        setClickable(true);
+        setFocusable(true);
+        setContentDescription(describe(getContext().getString(R.string.preview_empty)));
     }
 
-    /** Feed the current hex buffer ("" when empty). */
-    public void setDigits(String value) {
-        String next = value == null ? "" : value.toUpperCase();
-        if (next.length() > Codepoint.MAX_DIGITS) {
-            next = next.substring(0, Codepoint.MAX_DIGITS);
+    public void setOnLogoClickListener(OnLogoClickListener listener) {
+        logoClickListener = listener;
+    }
+
+    private String describe(String base) {
+        return base + "，" + getContext().getString(R.string.preview_open_settings);
+    }
+
+    /** Feed the current input snapshot; parsing lives in InputState. */
+    public void setInputState(InputState next) {
+        if (next == null) {
+            next = InputState.empty();
         }
-        if (next.equals(digits)) {
+        if (next.equals(state)) {
             return;
         }
-        digits = next;
-        recompute();
+        state = next;
+        digits = next.digits;
+        codePoint = next.codePoint;
+        valid = next.valid;
+        invisible = next.invisible;
         invalidate();
         announce();
     }
 
-    private void recompute() {
-        codePoint = -1;
-        valid = false;
-        invisible = false;
-        if (digits.isEmpty()) {
-            return;
-        }
-        int cp = Codepoint.parse(digits);
-        if (cp < 0) {
-            return;
-        }
-        codePoint = cp;
-        valid = Codepoint.isScalar(cp);
-        if (valid) {
-            invisible = Codepoint.isInvisible(cp);
-        }
-    }
-
     private void announce() {
         if (digits.isEmpty()) {
-            setContentDescription("UNiNPUT 码点预览，尚未输入");
+            setContentDescription(describe(getContext().getString(R.string.preview_empty)));
             return;
         }
         String code = "U+" + Codepoint.displayCode(codePoint < 0 ? 0 : codePoint);
         if (!valid) {
-            setContentDescription("码点输入中，尚未构成有效码点");
+            setContentDescription(describe(getContext().getString(R.string.preview_incomplete)));
         } else if (invisible) {
             String name = InvisibleNames.of(codePoint);
-            setContentDescription("码点 " + code + "，不可见字符"
-                    + (name == null ? "" : " " + name));
+            setContentDescription(describe(getContext().getString(R.string.preview_invisible,
+                    code, name == null ? "" : name)));
         } else {
-            setContentDescription("码点 " + code + "，字符 " + Codepoint.toText(codePoint));
+            setContentDescription(describe(getContext().getString(R.string.preview_character,
+                    code, Codepoint.toText(codePoint))));
         }
 
-    }
-
-    public void setCodePointTextSizeForPreview(float dp) {
-        // reserved for future sizing hooks
     }
 
     /** Orange border flash: the prototype's "buffer reset" feedback. */
@@ -169,6 +184,126 @@ public final class PreviewStripView extends View {
         flashAnimator.start();
     }
 
+    private void drawGearBadge(Canvas canvas, RectF bounds) {
+        if (gear == null) {
+            return;
+        }
+        final float radius = palette.material()
+                ? bounds.width() / 2f : dp(10f);
+        if (palette.material()) {
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(palette.container);
+            canvas.drawCircle(bounds.centerX(), bounds.centerY(), bounds.width() / 2f, paint);
+            gear.setTint(palette.onContainer);
+        } else if (palette.flat()) {
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(palette.paperKey);
+            canvas.drawRoundRect(bounds, radius, radius, paint);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(dp(1.5f));
+            paint.setColor(palette.keyStroke);
+            canvas.drawRoundRect(bounds, radius, radius, paint);
+            gear.setTint(palette.ink);
+        } else {
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(withAlpha(palette.ink, 0x33));
+            RectF shadow = new RectF(bounds);
+            shadow.offset(0f, dp(2f));
+            canvas.drawRoundRect(shadow, radius, radius, paint);
+            paint.setColor(palette.paperKey);
+            canvas.drawRoundRect(bounds, radius, radius, paint);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(Math.max(1f, density));
+            paint.setColor(palette.onInkInset);
+            canvas.drawRoundRect(bounds, radius, radius, paint);
+            gear.setTint(palette.ink);
+        }
+        final float size = bounds.width() * 0.56f;
+        final float left = bounds.centerX() - size / 2f;
+        final float top = bounds.centerY() - size / 2f;
+        gear.setBounds((int) left, (int) top, (int) (left + size), (int) (top + size));
+        gear.draw(canvas);
+        paint.setStyle(Paint.Style.FILL);
+    }
+
+    private void updateLogoRect() {
+        final boolean faithful = mode == AppearanceConfig.PREVIEW_FAITHFUL;
+        final float pad = dp(faithful ? 17f : 13f);
+        final float badge = dp(34f);
+        final float top = (getHeight() - badge) / 2f;
+        logoRect.set(pad, top, pad + badge, top + badge);
+    }
+
+    private boolean insideLogo(float x, float y) {
+        updateLogoRect();
+        return logoRect.contains(x, y);
+    }
+
+    @Override
+    public boolean onTouchEvent(MotionEvent event) {
+        switch (event.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                if (!insideLogo(event.getX(), event.getY())) {
+                    return false;
+                }
+                downX = event.getX();
+                downY = event.getY();
+                logoPressed = true;
+                return true;
+            case MotionEvent.ACTION_MOVE:
+                if (logoPressed
+                        && (Math.abs(event.getX() - downX) > touchSlop
+                        || Math.abs(event.getY() - downY) > touchSlop)) {
+                    logoPressed = false;
+                }
+                return true;
+            case MotionEvent.ACTION_UP:
+                if (logoPressed && insideLogo(event.getX(), event.getY())) {
+                    performClick();
+                }
+                logoPressed = false;
+                return true;
+            case MotionEvent.ACTION_CANCEL:
+                logoPressed = false;
+                return true;
+            default:
+                return super.onTouchEvent(event);
+        }
+    }
+
+    @Override
+    public boolean performClick() {
+        super.performClick();
+        if (logoClickListener != null) {
+            logoClickListener.onLogoClick();
+        }
+        return true;
+    }
+
+    @Override
+    public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {
+        super.onInitializeAccessibilityNodeInfo(info);
+        info.addAction(AccessibilityNodeInfo.ACTION_CLICK);
+    }
+
+    @Override
+    public boolean performAccessibilityAction(int action, Bundle arguments) {
+        if (action == AccessibilityNodeInfo.ACTION_CLICK) {
+            performClick();
+            return true;
+        }
+        return super.performAccessibilityAction(action, arguments);
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        if (flashAnimator != null) {
+            flashAnimator.cancel();
+            flashAnimator = null;
+        }
+        super.onDetachedFromWindow();
+    }
+
     @Override
     protected void onDraw(Canvas canvas) {
         final int w = getWidth();
@@ -176,7 +311,7 @@ public final class PreviewStripView extends View {
         if (w == 0 || h == 0) {
             return;
         }
-        final boolean faithful = mode == Prefs.PREVIEW_FAITHFUL;
+        final boolean faithful = mode == AppearanceConfig.PREVIEW_FAITHFUL;
         final float radius = dp(palette.previewRadiusDp(faithful));
         final float pad = dp(faithful ? 17f : 13f);
 
@@ -219,8 +354,10 @@ public final class PreviewStripView extends View {
         final float badge = dp(34f);
         final float badgeTop = (h - badge) / 2f;
         rect.set(pad, badgeTop, pad + badge, badgeTop + badge);
-        if (logo != null) {
-            logoRect.set(rect);
+        logoRect.set(rect);
+        if (logoAsGear) {
+            drawGearBadge(canvas, rect);
+        } else if (logo != null) {
             logoClip.reset();
             logoClip.addRoundRect(logoRect, dp(10f), dp(10f), Path.Direction.CW);
             canvas.save();
@@ -235,10 +372,10 @@ public final class PreviewStripView extends View {
             canvas.drawRoundRect(rect, dp(10f), dp(10f), paint);
             paint.setStyle(Paint.Style.FILL);
         } else {
-            paint.setColor(0x14F2ECDF);
+            paint.setColor(palette.previewBadgeBg());
             canvas.drawRoundRect(rect, dp(10f), dp(10f), paint);
             paint.setStyle(Paint.Style.STROKE);
-            paint.setColor(0x1FFFFFFF);
+            paint.setColor(palette.previewBadgeStroke());
             canvas.drawRoundRect(rect, dp(10f), dp(10f), paint);
             paint.setStyle(Paint.Style.FILL);
             mono.setTypeface(Theme.monoBold());
@@ -261,8 +398,10 @@ public final class PreviewStripView extends View {
         labelPaint.setTextAlign(Paint.Align.CENTER);
         labelPaint.setColor(palette.onInkLabel);
         labelPaint.setTextSize(labelSize);
-        String charLabel = digits.isEmpty() ? "GLYPH / 字符" : !valid ? "NO GLYPH"
-                : invisible ? "GLYPH / 不可见" : "GLYPH / 字符";
+        String charLabel = digits.isEmpty() ? getContext().getString(R.string.preview_label_glyph)
+                : !valid ? getContext().getString(R.string.preview_label_no_glyph)
+                : invisible ? getContext().getString(R.string.preview_label_invisible)
+                : getContext().getString(R.string.preview_label_glyph);
         charLabel = fitLabel(charLabel, labelPaint, rightWidth - dp(4f));
         canvas.drawText(charLabel, rightLeft + rightWidth / 2f, labelBaseline, labelPaint);
         labelPaint.setTextAlign(Paint.Align.LEFT);
@@ -318,8 +457,10 @@ public final class PreviewStripView extends View {
         dotPaint.setColor(!digits.isEmpty() && !valid ? palette.orange : palette.acid);
         canvas.drawCircle(leftX + dp(2f), labelBaseline - dp(3f), dp(2f), dotPaint);
         labelPaint.setTextSize(labelSize);
-        String codeLabel = digits.isEmpty() ? "CODE POINT / 码点"
-                : valid ? "CODE POINT / 码点" : "CODE POINT / 无效码点";
+        String codeLabel = digits.isEmpty()
+                ? getContext().getString(R.string.preview_label_code)
+                : valid ? getContext().getString(R.string.preview_label_code)
+                : getContext().getString(R.string.preview_label_invalid);
         codeLabel = fitLabel(codeLabel, labelPaint, leftWidth - dp(8f));
         canvas.drawText(codeLabel, leftX + dp(8f), labelBaseline, labelPaint);
 
@@ -381,7 +522,7 @@ public final class PreviewStripView extends View {
 
         // User-entered digits stay full paper; invalid codes keep the salmon tint.
         if (!shown.isEmpty()) {
-            mono.setColor(valid ? palette.previewText() : (palette.material() ? palette.orange : 0xFFFFB39A));
+            mono.setColor(valid ? palette.previewText() : palette.invalidText());
             canvas.drawText(shown,
                     fieldStart + (leadingDots + virtualZeros) * digitStep,
                     codeBaseline, mono);
@@ -546,7 +687,7 @@ public final class PreviewStripView extends View {
         clipPath.addRoundRect(new RectF(left, top, left + w, top + h), dp(5f), dp(5f), Path.Direction.CW);
         canvas.save();
         canvas.clipPath(clipPath);
-        paint.setColor(faithful ? 0x80D8FF43 : 0x40D8FF43);
+        paint.setColor(withAlpha(palette.acid, faithful ? 0x80 : 0x40));
         for (int row = 0; row < rows; row++) {
             for (int col = 0; col < cols; col++) {
                 float cx = left + cell * (col + 0.5f);
@@ -558,7 +699,7 @@ public final class PreviewStripView extends View {
         if (!faithful) {
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(Math.max(1f, density));
-            paint.setColor(0x24D8FF43);
+            paint.setColor(withAlpha(palette.acid, 0x24));
             canvas.drawRoundRect(new RectF(left, top, left + w, top + h), dp(5f), dp(5f), paint);
             paint.setStyle(Paint.Style.FILL);
         }

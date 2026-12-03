@@ -8,10 +8,11 @@ $OutDir = Join-Path $ProjectRoot "build\test-classes"
 if (Test-Path $OutDir) { Remove-Item $OutDir -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 
-$core = Join-Path $ProjectRoot "app\src\main\java\dev\codepoint\ime\core\Codepoint.java"
+$core = Get-ChildItem (Join-Path $ProjectRoot "app\src\main\java\dev\codepoint\ime\core") -Filter *.java |
+  Select-Object -ExpandProperty FullName
 $test = Join-Path $ProjectRoot "tools\test\CodepointTest.java"
 
-& javac -encoding UTF-8 --release 11 -d $OutDir $core $test
+& javac -encoding UTF-8 --release 11 -d $OutDir @($core) $test
 if ($LASTEXITCODE -ne 0) { Write-Host "[test] javac failed" -ForegroundColor Red; exit 1 }
 
 & java -cp $OutDir CodepointTest

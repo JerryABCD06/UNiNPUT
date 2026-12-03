@@ -3,25 +3,20 @@ package dev.codepoint.ime;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
-import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
-import android.database.Cursor;
-import android.media.MediaMetadataRetriever;
 import android.net.Uri;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
-import android.provider.OpenableColumns;
 import android.provider.Settings;
 import android.text.InputType;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowInsets;
-import android.view.inputmethod.InputMethodInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.FrameLayout;
@@ -29,16 +24,11 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
-import android.webkit.MimeTypeMap;
 
 import java.io.ByteArrayOutputStream;
-import java.io.File;
-import java.io.FileOutputStream;
 import java.io.InputStream;
-import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 
 import dev.codepoint.ime.ui.FieldDrawable;
@@ -48,6 +38,7 @@ import dev.codepoint.ime.ui.LogoView;
 import dev.codepoint.ime.ui.PaperBackdropDrawable;
 import dev.codepoint.ime.ui.SafeInsets;
 import dev.codepoint.ime.ui.Theme;
+import dev.codepoint.ime.ui.VolumeSlider;
 
 /**
  * Launcher screen: enable the IME, pick it, and try it in a live text field.
@@ -68,10 +59,17 @@ public class SettingsActivity extends Activity {
     private TextView selectedText;
     private TextView chooseButton;
     private TextView enableButton;
-    private volatile boolean statusCheckRunning;
+    private final ImeStatusChecker statusChecker = new ImeStatusChecker();
+    private final Runnable statusRefresh = new Runnable() {
+        @Override
+        public void run() {
+            refreshStatus();
+        }
+    };
     private EditText testField;
     private final List<TextView> themeChoices = new ArrayList<>();
     private final List<TextView> previewChoices = new ArrayList<>();
+    private final List<TextView> logoChoices = new ArrayList<>();
     private final List<TextView> heightChoices = new ArrayList<>();
     private final List<TextView> shadowChoices = new ArrayList<>();
     private final List<TextView> animationChoices = new ArrayList<>();
@@ -79,6 +77,8 @@ public class SettingsActivity extends Activity {
     private final List<TextView> hapticChoices = new ArrayList<>();
     private final List<TextView> soundChoices = new ArrayList<>();
     private TextView soundFileButton;
+    private TextView soundVolumeLabel;
+    private VolumeSlider soundVolumeBar;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -158,8 +158,7 @@ public class SettingsActivity extends Activity {
 
     private void buildIntro(LinearLayout column) {
         TextView intro = new TextView(this);
-        intro.setText("十六个值，六位上限。Unicode 原样编码，回车落字。\n"
-                + "不是候选词，没有联想 —— 一个码点，一个字符。");
+        intro.setText(R.string.settings_intro);
         intro.setTextSize(TypedValue.COMPLEX_UNIT_PX, dp(12.5f));
         intro.setTextColor(withAlpha(palette.ink, 0xC0));
         intro.setTypeface(palette.bodyTypeface());
@@ -176,7 +175,7 @@ public class SettingsActivity extends Activity {
         enabledDot = dot();
         enabledText = new TextView(this);
         styleBody(enabledText, 13f);
-        enabledText.setText("正在检查键盘状态…");
+        enabledText.setText(R.string.status_checking_keyboard);
 
         LinearLayout enabledRow = new LinearLayout(this);
         enabledRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -191,7 +190,7 @@ public class SettingsActivity extends Activity {
         selectedDot = dot();
         selectedText = new TextView(this);
         styleBody(selectedText, 13f);
-        selectedText.setText("正在检查当前键盘…");
+        selectedText.setText(R.string.status_checking_current);
 
         LinearLayout selectedRow = new LinearLayout(this);
         selectedRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -213,7 +212,7 @@ public class SettingsActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         buttonsParams.topMargin = dpi(16f);
 
-        enableButton = button("01  启用键盘", false);
+        enableButton = button(getString(R.string.action_enable_keyboard), false);
         enableButton.setOnClickListener(v -> {
             try {
                 startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS));
@@ -225,7 +224,7 @@ public class SettingsActivity extends Activity {
                 0, dpi(46f), 1f);
         buttons.addView(enableButton, enableParams);
 
-        chooseButton = button("02  选择键盘", true);
+        chooseButton = button(getString(R.string.action_choose_keyboard), true);
         chooseButton.setOnClickListener(v -> {
             InputMethodManager imm =
                     (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
@@ -241,7 +240,7 @@ public class SettingsActivity extends Activity {
         card.addView(buttons, buttonsParams);
 
         TextView note = new TextView(this);
-        note.setText("启用后，在系统键盘列表里选中「UNiNPUT」。");
+        note.setText(R.string.status_enable_note);
         note.setTypeface(palette.labelTypeface());
         note.setTextSize(TypedValue.COMPLEX_UNIT_PX, dp(9f));
         note.setLetterSpacing(0.02f);
@@ -254,41 +253,20 @@ public class SettingsActivity extends Activity {
 
     private void buildKeyboardCard(LinearLayout parent) {
         LinearLayout card = card(parent, 16f, 16f);
-        card.addView(micro("KEYBOARD / 键盘"));
+        card.addView(micro(getString(R.string.section_keyboard)));
 
-        addChoiceRow(card, "THEME STYLE / 主题风格",
-                new String[]{"当前 CURRENT", "Material You", "平面 FLAT"},
-                new int[]{Prefs.STYLE_CURRENT, Prefs.STYLE_MATERIAL_YOU, Prefs.STYLE_FLAT},
-                styleChoices, 5);
-        addChoiceRow(card, "THEME / 主题",
-                new String[]{"跟随系统", "浅色 LIGHT", "深色 DARK"},
-                new int[]{Prefs.THEME_SYSTEM, Prefs.THEME_LIGHT, Prefs.THEME_DARK},
-                themeChoices, 3);
-        addChoiceRow(card, "PREVIEW / 预览条",
-                new String[]{"紧凑 COMPACT", "忠实 FAITHFUL"},
-                new int[]{Prefs.PREVIEW_COMPACT, Prefs.PREVIEW_FAITHFUL},
-                previewChoices, 0);
-        addChoiceRow(card, "KEY HEIGHT / 键区高度",
-                new String[]{"紧凑", "标准", "高", "方形"},
-                new int[]{Prefs.HEIGHT_COMPACT, Prefs.HEIGHT_NORMAL, Prefs.HEIGHT_TALL,
-                        Prefs.HEIGHT_SQUARE},
-                heightChoices, 1);
-        addChoiceRow(card, "SOFT SHADOW / 柔和阴影",
-                new String[]{"开 ON", "关 OFF"},
-                new int[]{1, 0}, shadowChoices, 2);
-        addChoiceRow(card, "PRESS ANIMATION / 按压动画",
-                new String[]{"跟随系统", "开 ON", "关 OFF"},
-                new int[]{Prefs.MOTION_SYSTEM, Prefs.MOTION_ON, Prefs.MOTION_OFF},
-                animationChoices, 4);
-        addChoiceRow(card, "HAPTIC / 按键震动",
-                new String[]{"关 OFF", "开 ON"},
-                new int[]{0, 1}, hapticChoices, 6);
-        addChoiceRow(card, "TAP SOUND / 点按音效",
-                new String[]{"关 OFF", "咚咚声", "自定义 CUSTOM"},
-                new int[]{Prefs.SOUND_OFF, Prefs.SOUND_DONG, Prefs.SOUND_CUSTOM},
-                soundChoices, 7);
+        addChoiceRow(card, PreferenceKey.THEME_STYLE, styleChoices);
+        addChoiceRow(card, PreferenceKey.THEME_MODE, themeChoices);
+        addChoiceRow(card, PreferenceKey.LOGO_GEAR, logoChoices);
+        addChoiceRow(card, PreferenceKey.PREVIEW_MODE, previewChoices);
+        addChoiceRow(card, PreferenceKey.KEY_HEIGHT, heightChoices);
+        addChoiceRow(card, PreferenceKey.SOFT_SHADOW, shadowChoices);
+        addChoiceRow(card, PreferenceKey.PRESS_ANIMATION, animationChoices);
+        addChoiceRow(card, PreferenceKey.HAPTIC, hapticChoices);
+        addChoiceRow(card, PreferenceKey.SOUND, soundChoices);
+        buildVolumeRow(card);
 
-        soundFileButton = button("选择音频文件", false);
+        soundFileButton = button(getString(R.string.action_select_audio), false);
         LinearLayout.LayoutParams soundButtonParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         soundButtonParams.topMargin = dpi(8f);
@@ -301,7 +279,7 @@ public class SettingsActivity extends Activity {
         });
         card.addView(soundFileButton, soundButtonParams);
 
-        TextView note = micro("修改后重新打开键盘生效 / REOPEN THE KEYBOARD TO APPLY");
+        TextView note = micro(getString(R.string.note_reopen_keyboard));
         LinearLayout.LayoutParams noteParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         noteParams.topMargin = dpi(10f);
@@ -309,9 +287,31 @@ public class SettingsActivity extends Activity {
         refreshChoices();
     }
 
-    private void addChoiceRow(LinearLayout card, String label, String[] labels,
-                              int[] values, List<TextView> out, int type) {
-        TextView title = micro(label);
+    private void buildVolumeRow(LinearLayout card) {
+        soundVolumeLabel = micro(getString(R.string.sound_volume, Prefs.soundVolume(this)));
+        LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        labelParams.topMargin = dpi(12f);
+        card.addView(soundVolumeLabel, labelParams);
+
+        soundVolumeBar = new VolumeSlider(this, palette);
+        soundVolumeBar.setProgress(Prefs.soundVolume(this));
+        soundVolumeBar.setOnVolumeChangeListener((volume, fromUser) -> {
+            if (soundVolumeLabel != null) {
+                soundVolumeLabel.setText(getString(R.string.sound_volume, volume));
+            }
+            if (fromUser) {
+                Prefs.setSoundVolume(SettingsActivity.this, volume);
+            }
+        });
+        LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        barParams.topMargin = dpi(2f);
+        card.addView(soundVolumeBar, barParams);
+    }
+
+    private void addChoiceRow(LinearLayout card, PreferenceKey key, List<TextView> out) {
+        TextView title = micro(getString(key.titleRes));
         LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         titleParams.topMargin = dpi(14f);
@@ -319,21 +319,20 @@ public class SettingsActivity extends Activity {
 
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
-        for (int i = 0; i < labels.length; i++) {
+        for (int i = 0; i < key.labelRes.length; i++) {
             TextView choice = new TextView(this);
-            choice.setText(labels[i]);
+            choice.setText(key.labelRes[i]);
             choice.setGravity(Gravity.CENTER);
             choice.setTypeface(palette.buttonTypeface());
             choice.setTextSize(TypedValue.COMPLEX_UNIT_PX, dp(9f));
             choice.setLetterSpacing(0.02f);
             choice.setPadding(dpi(8f), dpi(9f), dpi(8f), dpi(9f));
-            choice.setTag(new int[]{type, values[i]});
-            choice.setContentDescription(labels[i]);
+            choice.setTag(key.values[i]);
+            choice.setContentDescription(getString(key.labelRes[i]));
             choice.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
-                    int[] tag = (int[]) v.getTag();
-                    applyChoice(tag[0], tag[1]);
+                    applyChoice(key, (Integer) v.getTag());
                     refreshChoices();
                 }
             });
@@ -351,49 +350,37 @@ public class SettingsActivity extends Activity {
         card.addView(row, rowParams);
     }
 
-    private void applyChoice(int type, int value) {
-        switch (type) {
-            case 0:
-                Prefs.setPreviewMode(this, value);
-                break;
-            case 1:
-                Prefs.setHeightMode(this, value);
-                break;
-            case 2:
-                Prefs.setSoftShadow(this, value != 0);
-                break;
-            case 3:
-                Prefs.setThemeMode(this, value);
-                recreate();
-                break;
-            case 4:
-                Prefs.setPressAnimation(this, value);
-                break;
-            case 5:
-                Prefs.setThemeStyle(this, value);
-                recreate();
-                break;
-            case 6:
-                Prefs.setHapticEnabled(this, value != 0);
-                break;
-            case 7:
-                Prefs.setSoundMode(this, value);
+    private void applyChoice(PreferenceKey key, int value) {
+        key.write(this, value);
+        if (key.recreate) {
+            Theme.invalidateMaterialPalettes();
+            recreate();
+        } else {
+            if (key == PreferenceKey.SOUND) {
                 updateSoundFileButton();
-                break;
-            default:
-                break;
+            }
         }
     }
 
     private void refreshChoices() {
-        styleChoices(styleChoices, Prefs.themeStyle(this), 5);
-        styleChoices(themeChoices, Prefs.themeMode(this), 3);
-        styleChoices(previewChoices, Prefs.previewMode(this), 0);
-        styleChoices(heightChoices, Prefs.heightMode(this), 1);
-        styleChoices(shadowChoices, Prefs.softShadow(this) ? 1 : 0, 2);
-        styleChoices(animationChoices, Prefs.pressAnimation(this), 4);
-        styleChoices(hapticChoices, Prefs.hapticEnabled(this) ? 1 : 0, 6);
-        styleChoices(soundChoices, Prefs.soundMode(this), 7);
+        markChoices(styleChoices, PreferenceKey.THEME_STYLE.read(this));
+        markChoices(themeChoices, PreferenceKey.THEME_MODE.read(this));
+        markChoices(logoChoices, PreferenceKey.LOGO_GEAR.read(this));
+        markChoices(previewChoices, PreferenceKey.PREVIEW_MODE.read(this));
+        markChoices(heightChoices, PreferenceKey.KEY_HEIGHT.read(this));
+        markChoices(shadowChoices, PreferenceKey.SOFT_SHADOW.read(this));
+        markChoices(animationChoices, PreferenceKey.PRESS_ANIMATION.read(this));
+        markChoices(hapticChoices, PreferenceKey.HAPTIC.read(this));
+        markChoices(soundChoices, PreferenceKey.SOUND.read(this));
+        if (soundVolumeBar != null) {
+            int volume = Prefs.soundVolume(this);
+            if (soundVolumeBar.getProgress() != volume) {
+                soundVolumeBar.setProgress(volume);
+            }
+            if (soundVolumeLabel != null) {
+                soundVolumeLabel.setText(getString(R.string.sound_volume, volume));
+            }
+        }
         updateSoundFileButton();
     }
 
@@ -419,7 +406,7 @@ public class SettingsActivity extends Activity {
             try {
                 startActivityForResult(fallback, REQUEST_SOUND_FILE);
             } catch (ActivityNotFoundException second) {
-                Toast.makeText(this, "没有可用的文件管理器",
+                Toast.makeText(this, R.string.error_no_file_manager,
                         Toast.LENGTH_SHORT).show();
             }
         }
@@ -434,98 +421,41 @@ public class SettingsActivity extends Activity {
         }
     }
 
-    private void importSound(Uri uri) {
-        String displayName = null;
-        try (Cursor cursor = getContentResolver().query(uri,
-                new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
-            if (cursor != null && cursor.moveToFirst()) {
-                displayName = cursor.getString(0);
-            }
-        } catch (Throwable ignored) {
-            // The extension fallback below still works for most providers.
+    private void importSound(final Uri uri) {
+        if (soundFileButton != null) {
+            soundFileButton.setEnabled(false);
         }
-        String extension = "";
-        if (displayName != null) {
-            int dot = displayName.lastIndexOf('.');
-            if (dot >= 0 && dot < displayName.length() - 1) {
-                extension = displayName.substring(dot).toLowerCase(Locale.US);
+        Toast.makeText(this, R.string.toast_importing_audio, Toast.LENGTH_SHORT).show();
+        SoundFileImporter.importAsync(this, uri, new SoundFileImporter.Callback() {
+            @Override
+            public void onImported(String path) {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                if (soundFileButton != null) {
+                    soundFileButton.setEnabled(true);
+                }
+                refreshChoices();
+                Toast.makeText(SettingsActivity.this,
+                        R.string.toast_audio_saved, Toast.LENGTH_SHORT).show();
             }
-        }
-        if (!extension.matches("\\.[a-z0-9]{1,5}")) {
-            final String mime = getContentResolver().getType(uri);
-            final String fromMime = mime == null ? null
-                    : MimeTypeMap.getSingleton().getExtensionFromMimeType(mime);
-            extension = fromMime == null ? "" : "." + fromMime;
-        }
-        final File destination = new File(getFilesDir(),
-                "tap_sound" + (extension.isEmpty() ? ".audio" : extension));
-        final File temporary = new File(getFilesDir(), "tap_sound.tmp");
-        try (InputStream in = getContentResolver().openInputStream(uri);
-             OutputStream out = new FileOutputStream(temporary)) {
-            if (in == null) {
-                throw new IllegalArgumentException("no stream");
-            }
-            byte[] buffer = new byte[64 * 1024];
-            int read;
-            while ((read = in.read(buffer)) != -1) {
-                out.write(buffer, 0, read);
-            }
-        } catch (Throwable error) {
-            temporary.delete();
-            Toast.makeText(this, "无法读取该音频文件", Toast.LENGTH_SHORT).show();
-            return;
-        }
 
-        // Reject files that are not decodable audio before replacing the
-        // previously selected sound.
-        MediaMetadataRetriever retriever = new MediaMetadataRetriever();
-        try {
-            retriever.setDataSource(temporary.getAbsolutePath());
-            String hasAudio = retriever.extractMetadata(
-                    MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO);
-            if (!"yes".equals(hasAudio)) {
-                throw new IllegalArgumentException("no audio track");
+            @Override
+            public void onError(String message) {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                if (soundFileButton != null) {
+                    soundFileButton.setEnabled(true);
+                }
+                Toast.makeText(SettingsActivity.this, message, Toast.LENGTH_SHORT).show();
             }
-        } catch (Throwable error) {
-            temporary.delete();
-            Toast.makeText(this, "这个文件不是可用的音频", Toast.LENGTH_SHORT).show();
-            return;
-        } finally {
-            try {
-                retriever.release();
-            } catch (Throwable ignored) {
-                // nothing else to release
-            }
-        }
-
-        if (destination.exists() && !destination.delete()) {
-            temporary.delete();
-            Toast.makeText(this, "无法替换旧音频", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        if (!temporary.renameTo(destination)) {
-            temporary.delete();
-            Toast.makeText(this, "无法保存音频", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        final String previousPath = Prefs.soundPath(this);
-        if (!previousPath.isEmpty()) {
-            File previous = new File(previousPath);
-            if (!previous.equals(destination) && previous.isFile()) {
-                previous.delete();
-            }
-        }
-        Prefs.setSoundPath(this, destination.getAbsolutePath());
-        Prefs.setSoundMode(this, Prefs.SOUND_CUSTOM);
-        refreshChoices();
-        Toast.makeText(this, "音频已保存，重新打开键盘后生效",
-                Toast.LENGTH_SHORT).show();
+        });
     }
 
-    private void styleChoices(List<TextView> choices, int selected, int type) {
+    private void markChoices(List<TextView> choices, int selected) {
         for (TextView choice : choices) {
-            int[] tag = (int[]) choice.getTag();
-            boolean on = tag[1] == selected;
+            boolean on = (Integer) choice.getTag() == selected;
             GradientDrawable bg = new GradientDrawable();
             bg.setShape(GradientDrawable.RECTANGLE);
             bg.setCornerRadius(dp(palette.material() ? 8f : 10f));
@@ -539,12 +469,12 @@ public class SettingsActivity extends Activity {
     private void buildTestCard(LinearLayout column) {
         LinearLayout card = card(column, 16f, 15f);
 
-        TextView label = micro("TEST FIELD / 试打");
+        TextView label = micro(getString(R.string.section_test_field));
         card.addView(label);
 
         testField = new EditText(this);
         testField.setBackground(new FieldDrawable(density, palette));
-        testField.setHint("试试 4F60 → 你，1F600 → 😀");
+        testField.setHint(R.string.test_field_hint);
         testField.setHintTextColor(withAlpha(palette.muted, 0x99));
         testField.setTextSize(TypedValue.COMPLEX_UNIT_PX, dp(15f));
         testField.setTextColor(palette.ink);
@@ -573,7 +503,7 @@ public class SettingsActivity extends Activity {
         });
 
         TextView hint = new TextView(this);
-        hint.setText("轻点输入框，呼出码点键盘。");
+        hint.setText(R.string.test_field_note);
         hint.setTypeface(palette.labelTypeface());
         hint.setTextSize(TypedValue.COMPLEX_UNIT_PX, dp(9f));
         hint.setTextColor(palette.muted);
@@ -585,14 +515,14 @@ public class SettingsActivity extends Activity {
 
     private void buildGuideCard(LinearLayout column) {
         LinearLayout card = card(column, 16f, 15f);
-        card.addView(micro("HOW TO / 用法"));
+        card.addView(micro(getString(R.string.section_how_to)));
 
-        addGuideRow(card, "01", "输入 1–6 位十六进制码点。预览条右侧显示 Android 实际渲染的字符。");
-        addGuideRow(card, "02", "回车落字。空栏时回车 = 换行，或触发应用的搜索 / 发送 / 完成。");
-        addGuideRow(card, "03", "退格删一位；空栏时删字符，长按连续删除。");
-        addGuideRow(card, "04", "U+0000 — U+10FFFF 之外，以及代理区间 D800–DFFF，会被拒绝。");
-        addGuideRow(card, "05", "码点直接写入光标处，不经过候选词，也不改变输入框里的其他文本。");
-        addGuideRow(card, "06", "长按预览条：切换到下一个键盘；只剩一个键盘时打开系统选择器。");
+        addGuideRow(card, "01", getString(R.string.guide_01));
+        addGuideRow(card, "02", getString(R.string.guide_02));
+        addGuideRow(card, "03", getString(R.string.guide_03));
+        addGuideRow(card, "04", getString(R.string.guide_04));
+        addGuideRow(card, "05", getString(R.string.guide_05));
+        addGuideRow(card, "06", getString(R.string.guide_06));
     }
 
     private void addGuideRow(LinearLayout card, String index, String text) {
@@ -611,7 +541,7 @@ public class SettingsActivity extends Activity {
         row.addView(number, numberParams);
 
         TextView body = new TextView(this);
-        body.setText(text);
+        body.setText(text.toString());
         body.setTypeface(palette.bodyTypeface());
         body.setTextSize(TypedValue.COMPLEX_UNIT_PX, dp(12f));
         body.setTextColor(withAlpha(palette.ink, 0xC0));
@@ -624,7 +554,7 @@ public class SettingsActivity extends Activity {
 
     private void buildFooter(LinearLayout column) {
         TextView footer = new TextView(this);
-        footer.setText("v2.5.2  ·  UNiNPUT  ·  PORTED FROM THE 16-KEY HTML PROTOTYPE  ·  NO NETWORK / NO THIRD-PARTY LIBS");
+        footer.setText(R.string.settings_footer);
         footer.setTypeface(palette.labelTypeface());
         footer.setTextSize(TypedValue.COMPLEX_UNIT_PX, dp(7.5f));
         footer.setLetterSpacing(0.06f);
@@ -637,7 +567,7 @@ public class SettingsActivity extends Activity {
         column.addView(footer, params);
 
         TextView licenses = new TextView(this);
-        licenses.setText("OPEN SOURCE LICENSES / 开源许可");
+        licenses.setText(R.string.licenses_entry);
         licenses.setTypeface(palette.labelTypeface());
         licenses.setTextSize(TypedValue.COMPLEX_UNIT_PX, dp(7.5f));
         licenses.setLetterSpacing(0.08f);
@@ -654,18 +584,35 @@ public class SettingsActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
     }
 
-    private void showLicenses() {
-        String text;
-        try (InputStream in = getAssets().open("licenses/CascadiaMono-OFL.txt")) {
+    private String readAsset(String name) {
+        try (InputStream in = getAssets().open(name)) {
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             byte[] buffer = new byte[4096];
             int count;
             while ((count = in.read(buffer)) > 0) {
                 out.write(buffer, 0, count);
             }
-            text = out.toString("UTF-8");
+            return out.toString("UTF-8");
         } catch (Throwable error) {
-            text = "Unable to load the license text.";
+            return "[" + name + " unavailable]";
+        }
+    }
+
+    private void showLicenses() {
+        final String[] assets = {
+                "licenses/Apache-2.0.txt",
+                "licenses/AOSP-KeypressStandard-NOTICE.txt",
+                "licenses/AbstractGeometricTypeface-NOTICE.txt",
+                "licenses/CascadiaMono-OFL.txt"
+        };
+        final StringBuilder text = new StringBuilder();
+        for (String asset : assets) {
+            if (text.length() > 0) {
+                text.append("\n\n----------------\n\n");
+            }
+            text.append(asset);
+            text.append("\n\n");
+            text.append(readAsset(asset));
         }
 
         TextView body = new TextView(this);
@@ -682,9 +629,9 @@ public class SettingsActivity extends Activity {
                 ? android.R.style.Theme_Material_Dialog_Alert
                 : android.R.style.Theme_Material_Light_Dialog_Alert;
         new AlertDialog.Builder(this, dialogTheme)
-                .setTitle("OPEN SOURCE / 开源许可")
+                .setTitle(R.string.licenses_title)
                 .setView(scroller)
-                .setPositiveButton("关闭", null)
+                .setPositiveButton(R.string.close, null)
                 .show();
     }
 
@@ -755,18 +702,32 @@ public class SettingsActivity extends Activity {
     // -------------------------------------------------------------- status --
 
     @Override
-    public void onWindowFocusChanged(boolean hasFocus) {
-        super.onWindowFocusChanged(hasFocus);
-        if (hasFocus) {
-            refreshStatus();
+    protected void onResume() {
+        super.onResume();
+        if (root == null) {
+            return;
         }
+        root.removeCallbacks(statusRefresh);
+        root.post(statusRefresh);
+        root.postDelayed(statusRefresh, 350L);
     }
 
     @Override
-    protected void onResume() {
-        super.onResume();
-        refreshStatus();
-        root.postDelayed(this::refreshStatus, 350L);
+    protected void onPause() {
+        if (root != null) {
+            root.removeCallbacks(statusRefresh);
+        }
+        statusChecker.cancel();
+        super.onPause();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (root != null) {
+            root.removeCallbacks(statusRefresh);
+        }
+        statusChecker.shutdown();
+        super.onDestroy();
     }
 
     /**
@@ -777,58 +738,15 @@ public class SettingsActivity extends Activity {
      * so the InputMethodManager API is the only portable source.
      */
     private void refreshStatus() {
-        if (enabledText == null) {
+        if (enabledText == null || isFinishing() || isDestroyed()) {
             return;
         }
-        if (statusCheckRunning) {
-            return;
-        }
-        statusCheckRunning = true;
-        Thread worker = new Thread(new Runnable() {
-            @Override
-            public void run() {
-                boolean enabled = false;
-                boolean selected = false;
-                try {
-                    InputMethodManager manager = (InputMethodManager)
-                            getApplicationContext().getSystemService(Context.INPUT_METHOD_SERVICE);
-                    if (manager != null) {
-                        java.util.List<android.view.inputmethod.InputMethodInfo> list =
-                                manager.getEnabledInputMethodList();
-                        if (list != null) {
-                            for (android.view.inputmethod.InputMethodInfo info : list) {
-                                if (getPackageName().equals(info.getPackageName())) {
-                                    enabled = true;
-                                    break;
-                                }
-                            }
-                        }
-                    }
-                } catch (Throwable ignored) {
-                    // Keep the UI usable even if the system service is unhappy.
-                }
-                try {
-                    ComponentName component = ComponentName.unflattenFromString(
-                            String.valueOf(Settings.Secure.getString(getContentResolver(),
-                                    Settings.Secure.DEFAULT_INPUT_METHOD)));
-                    selected = component != null
-                            && getPackageName().equals(component.getPackageName());
-                } catch (Throwable ignored) {
-                    selected = false;
-                }
-                final boolean enabledFinal = enabled || selected;
-                final boolean selectedFinal = selected;
-                runOnUiThread(new Runnable() {
-                    @Override
-                    public void run() {
-                        statusCheckRunning = false;
-                        applyStatus(enabledFinal, selectedFinal);
-                    }
-                });
+        statusChecker.refresh(this, (enabled, selected) -> {
+            if (isFinishing() || isDestroyed()) {
+                return;
             }
-        }, "ime-status");
-        worker.setDaemon(true);
-        worker.start();
+            applyStatus(enabled, selected);
+        });
     }
 
     private void applyStatus(boolean enabled, boolean selected) {
@@ -836,14 +754,14 @@ public class SettingsActivity extends Activity {
             return;
         }
         setDot(enabledDot, enabled);
-        enabledText.setText(enabled ? "键盘已启用" : "键盘尚未启用");
+        enabledText.setText(enabled ? R.string.status_enabled : R.string.status_disabled);
         setDot(selectedDot, selected);
-        selectedText.setText(selected ? "当前键盘：UNiNPUT" : "当前键盘：不是 UNiNPUT");
+        selectedText.setText(selected ? R.string.status_current : R.string.status_not_current);
         if (enableButton != null) {
-            enableButton.setText(enabled ? "01  键盘设置" : "01  启用键盘");
+            enableButton.setText(enabled ? R.string.action_keyboard_settings : R.string.action_enable_keyboard);
         }
         if (chooseButton != null) {
-            chooseButton.setText(selected ? "02  切换键盘" : "02  选择键盘");
+            chooseButton.setText(selected ? R.string.action_switch_keyboard : R.string.action_choose_keyboard);
         }
     }
     // -------------------------------------------------------------- insets --

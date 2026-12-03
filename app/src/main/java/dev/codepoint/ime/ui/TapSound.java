@@ -7,7 +7,7 @@ import android.os.SystemClock;
 
 import java.io.File;
 
-import dev.codepoint.ime.Prefs;
+import dev.codepoint.ime.AppearanceConfig;
 import dev.codepoint.ime.R;
 
 /**
@@ -19,19 +19,21 @@ import dev.codepoint.ime.R;
 public final class TapSound {
 
     private static final long MIN_PLAY_GAP_MS = 40L;
-    private static long lastPlayAt;
+    private long lastPlayAt;
 
     private SoundPool pool;
     private int soundId;
     private boolean loaded;
+    private final float volume;
 
-    public TapSound(Context context) {
-        final int mode = Prefs.soundMode(context);
-        if (mode == Prefs.SOUND_OFF) {
+    public TapSound(Context context, AppearanceConfig config) {
+        final int mode = config.soundMode;
+        this.volume = Math.max(0f, Math.min(1f, config.soundVolume / 100f));
+        if (mode == AppearanceConfig.SOUND_OFF) {
             return;
         }
-        final File file = Prefs.soundFile(context);
-        if (mode == Prefs.SOUND_CUSTOM
+        final File file = config.soundPath.isEmpty() ? null : new File(config.soundPath);
+        if (mode == AppearanceConfig.SOUND_CUSTOM
                 && (file == null || !file.isFile() || file.length() <= 0L)) {
             return;
         }
@@ -50,7 +52,7 @@ public final class TapSound {
                     loaded = status == 0;
                 }
             });
-            if (mode == Prefs.SOUND_DONG) {
+            if (mode == AppearanceConfig.SOUND_DONG) {
                 soundId = pool.load(context, R.raw.keypress_standard, 1);
             } else {
                 soundId = pool.load(file.getAbsolutePath(), 1);
@@ -70,7 +72,7 @@ public final class TapSound {
         }
         lastPlayAt = now;
         try {
-            pool.play(soundId, 1f, 1f, 1, 0, 1f);
+            pool.play(soundId, volume, volume, 1, 0, 1f);
         } catch (Throwable ignored) {
             // A malformed file must never break key input.
         }

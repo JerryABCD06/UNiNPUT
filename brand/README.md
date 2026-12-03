@@ -4,7 +4,7 @@ Source supplied by the project owner:
 
 - `uninput-logo.ai` — original Illustrator document (also at `D:\Me\Desktop\未标题-1 (1).ai`)
 - `uninput-logo.svg` — exported SVG (the authoritative geometry for Android)
-- `uninput-logo-export.png` — 1816 × 1816 raster proof
+- `uninput-logo-export.png` — 1816 × 1816 full-bleed raster proof（四角即 #151410 背景，无额外留白）
 - `uninput-monochrome-preview.svg` — preview of the Android themed-icon silhouette
 
 ## Colors
@@ -18,14 +18,21 @@ Source supplied by the project owner:
 ## Android mapping
 
 - `res/drawable/logo_mark.xml` — full-color tile used by the settings header and
-  the keyboard preview badge (`LogoView` / `PreviewStripView`).
-- `res/drawable/ic_launcher_foreground.xml` — U+ only, scaled into the adaptive
-  icon safe zone; the background is `ic_launcher_background`.
+  the keyboard preview badge (`LogoView` / `PreviewStripView`). Both keep the
+  established rounded frame + border and draw the new artwork at the drawable's
+  exact bounds inside that frame; no extra inset is added.
+- `res/drawable/ic_launcher_foreground.xml` — the logo at full 226.77 viewport;
+  no scale/translate padding; the adaptive background is `ic_launcher_background`.
 - `res/drawable/ic_launcher_monochrome.xml` — U+ silhouette in one white color
-  for Android 13+ themed icons.
-- `res/mipmap-anydpi/ic_launcher.xml` — legacy (pre-26) rounded tile.
-- `res/mipmap-anydpi-v26/ic_launcher.xml` — adaptive background + foreground.
+  at full viewport for Android 13+ themed icons.
+- `res/mipmap-anydpi/ic_launcher.xml` — legacy (pre-26) full-square tile; no
+  secondary rounded mask.
+- `res/mipmap-anydpi-v26/ic_launcher.xml` — adaptive background + full-bleed foreground.
 - `res/mipmap-anydpi-v33/ic_launcher.xml` — adaptive icon + `<monochrome>`.
+
+The adaptive launcher still applies the system's icon mask on Android 8+; that
+mask is applied by the launcher, not by the app resources. The app itself no
+longer adds any crop or padding to this logo.
 
 The monochrome layer is referenced only from `mipmap-anydpi-v33`; on older
 versions Android ignores themed icons. The preview at

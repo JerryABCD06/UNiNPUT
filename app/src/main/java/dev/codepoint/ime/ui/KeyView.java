@@ -18,7 +18,7 @@ import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.accessibility.AccessibilityNodeInfo;
 
-import dev.codepoint.ime.Prefs;
+import dev.codepoint.ime.AppearanceConfig;
 import dev.codepoint.ime.R;
 
 /**
@@ -65,6 +65,7 @@ public final class KeyView extends View {
     private final float liftPx;
     private final boolean hapticEnabled;
     private TapSound tapSound;
+    private final PressFeedbackController pressFeedback;
 
     private float labelSizePx;
     private boolean pressed;
@@ -80,10 +81,6 @@ public final class KeyView extends View {
     private float downX;
     private float downY;
 
-    private float pressTone;
-    private float hoverTone;
-    private Motion.Player pressAnimator;
-    private Motion.Player hoverAnimator;
 
     private final Runnable repeatRunnable = new Runnable() {
         @Override
@@ -102,16 +99,17 @@ public final class KeyView extends View {
         }
     };
 
-    public KeyView(Context context, int type, String label, Listener listener) {
+    public KeyView(Context context, int type, String label, AppearanceConfig config,
+                   Theme.Palette palette, Listener listener) {
         super(context);
         this.type = type;
         this.label = label;
         this.listener = listener;
         this.touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
         this.liftPx = Theme.dp(context, 1f);
-        this.hapticEnabled = Prefs.hapticEnabled(context);
+        this.hapticEnabled = config.haptic;
 
-        palette = Theme.palette(context);
+        this.palette = palette;
         cap = type == TYPE_DIGIT ? KeycapDrawable.digit(density(), palette)
                 : type == TYPE_ENTER ? KeycapDrawable.primary(density(), palette)
                 : KeycapDrawable.action(density(), palette);
@@ -130,6 +128,14 @@ public final class KeyView extends View {
         iconPaint.setStrokeJoin(Paint.Join.ROUND);
         iconPaint.setStrokeWidth(Theme.dp(context, 1.9f));
         iconPaint.setColor(palette.ink);
+
+        pressFeedback = new PressFeedbackController(context, new PressFeedbackController.Host() {
+            @Override
+            public void onProgress(float pressTone, float hoverTone, float pressGeometry) {
+                applyTranslation();
+                invalidate();
+            }
+        });
 
         setClickable(true);
         setFocusable(true);
@@ -177,9 +183,9 @@ public final class KeyView extends View {
     @Override
     protected void onDraw(Canvas canvas) {
         drawSoftShadow(canvas);
-        cap.setPressGeometry(Motion.geometry(pressTone));
-        cap.setPressTone(pressTone);
-        cap.setHoverTone(hoverTone);
+        cap.setPressGeometry(Motion.geometry(pressFeedback.pressTone()));
+        cap.setPressTone(pressFeedback.pressTone());
+        cap.setHoverTone(pressFeedback.hoverTone());
         cap.setBounds(0, 0, getWidth(), getHeight());
         cap.draw(canvas);
 
@@ -187,7 +193,7 @@ public final class KeyView extends View {
         // so content stays centred on the moving body.
         final float bodyHeight = Math.max(0f, getHeight() - cap.getBaseShadowHeight());
         final float sink = Theme.dp(getContext(), palette.keyPressSinkDp())
-                * Motion.geometry(pressTone);
+                * Motion.geometry(pressFeedback.pressTone());
         final float centerY = sink + bodyHeight / 2f;
 
         final int contentColor = cap.getContentColor();
@@ -393,47 +399,11 @@ public final class KeyView extends View {
     }
 
     private void animatePress(float target) {
-        if (pressAnimator != null) {
-            pressAnimator.cancel();
-        }
-        if (!Motion.enabled(getContext())) {
-            pressTone = target;
-            applyTranslation();
-            invalidate();
-            return;
-        }
-        pressAnimator = Motion.animate(getContext(), pressTone, target,
-                new Motion.Listener() {
-                    @Override
-                    public void onUpdate(float value) {
-                        pressTone = value;
-                        applyTranslation();
-                        invalidate();
-                    }
-                });
-        pressAnimator.start();
+        pressFeedback.animatePress(target);
     }
 
     private void animateHover(float target) {
-        if (hoverAnimator != null) {
-            hoverAnimator.cancel();
-        }
-        if (!Motion.enabled(getContext())) {
-            hoverTone = target;
-            applyTranslation();
-            invalidate();
-            return;
-        }
-        hoverAnimator = Motion.animate(getContext(), hoverTone, target,
-                new Motion.Listener() {
-                    @Override
-                    public void onUpdate(float value) {
-                        hoverTone = value;
-                        applyTranslation();
-                        invalidate();
-                    }
-                });
-        hoverAnimator.start();
+        pressFeedback.animateHover(target);
     }
 
     /**
@@ -442,8 +412,8 @@ public final class KeyView extends View {
      * precedence over :hover in the prototype.
      */
     private void applyTranslation() {
-        final float pressGeometry = Motion.geometry(pressTone);
-        final float hoverGeometry = Motion.geometry(hoverTone);
+        final float pressGeometry = Motion.geometry(pressFeedback.pressTone());
+        final float hoverGeometry = Motion.geometry(pressFeedback.hoverTone());
         setTranslationY(palette.current()
                 ? -liftPx * hoverGeometry * (1f - pressGeometry) : 0f);
     }
@@ -465,7 +435,8 @@ public final class KeyView extends View {
         }
         ensureSoftShadow(width, bodyHeight);
 
-        final Theme.Palette palette = Theme.palette(getContext());
+        final float pressTone = pressFeedback.pressTone();
+        final float hoverTone = pressFeedback.hoverTone();
         final float pressFade = Math.max(0f, 1f - pressTone);
         final float baseAlpha = Color.alpha(palette.softShadow) * (1f - hoverTone) * pressFade;
         final float hoverTokenAlpha = type == TYPE_ENTER
@@ -493,13 +464,20 @@ public final class KeyView extends View {
         if (softShadowBase != null && width == softShadowWidth && bodyH == softShadowHeight) {
             return;
         }
+        if (softShadowBase != null) {
+            softShadowBase.recycle();
+            softShadowBase = null;
+        }
+        if (softShadowHover != null) {
+            softShadowHover.recycle();
+            softShadowHover = null;
+        }
         softShadowWidth = width;
         softShadowHeight = bodyH;
         final float baseBlur = Theme.dp(getContext(), 8f);
         final float hoverBlur = Theme.dp(getContext(), type == TYPE_ENTER ? 16f : 12f);
         softShadowPadBase = baseBlur * 2f + Theme.dp(getContext(), 10f);
         softShadowPadHover = hoverBlur * 2f + Theme.dp(getContext(), 10f);
-        final Theme.Palette palette = Theme.palette(getContext());
         softShadowBase = makeSoftShadow(width, bodyH, baseBlur, palette.softShadow);
         softShadowHover = makeSoftShadow(width, bodyH, hoverBlur,
                 type == TYPE_ENTER ? palette.softShadowEnter : palette.softShadowHover);
@@ -539,14 +517,15 @@ public final class KeyView extends View {
     @Override
     protected void onDetachedFromWindow() {
         handler.removeCallbacks(repeatRunnable);
-        if (pressAnimator != null) {
-            pressAnimator.cancel();
-            pressAnimator = null;
+        if (softShadowBase != null) {
+            softShadowBase.recycle();
+            softShadowBase = null;
         }
-        if (hoverAnimator != null) {
-            hoverAnimator.cancel();
-            hoverAnimator = null;
+        if (softShadowHover != null) {
+            softShadowHover.recycle();
+            softShadowHover = null;
         }
+        pressFeedback.cancel();
         super.onDetachedFromWindow();
     }
 }

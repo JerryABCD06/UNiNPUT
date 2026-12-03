@@ -76,34 +76,82 @@ public final class Theme {
         public final int container;
         public final int onContainer;
 
-        private Palette(Style style, boolean dark, int ink, int inkSoft, int paper,
-                        int paperDeep, int paperKey, int muted, int orange,
-                        int orangeDeep, int acid, int keyStroke, int keyShadow,
-                        int onInkLabel, int onInkDivider, int onInkInset,
-                        int onInkSheen, int softShadow, int softShadowHover,
-                        int softShadowEnter, int container, int onContainer) {
-            this.style = style;
-            this.dark = dark;
-            this.ink = ink;
-            this.inkSoft = inkSoft;
-            this.paper = paper;
-            this.paperDeep = paperDeep;
-            this.paperKey = paperKey;
-            this.muted = muted;
-            this.orange = orange;
-            this.orangeDeep = orangeDeep;
-            this.acid = acid;
-            this.keyStroke = keyStroke;
-            this.keyShadow = keyShadow;
-            this.onInkLabel = onInkLabel;
-            this.onInkDivider = onInkDivider;
-            this.onInkInset = onInkInset;
-            this.onInkSheen = onInkSheen;
-            this.softShadow = softShadow;
-            this.softShadowHover = softShadowHover;
-            this.softShadowEnter = softShadowEnter;
-            this.container = container;
-            this.onContainer = onContainer;
+        private Palette(Builder builder) {
+            this.style = builder.style;
+            this.dark = builder.dark;
+            this.ink = builder.ink;
+            this.inkSoft = builder.inkSoft;
+            this.paper = builder.paper;
+            this.paperDeep = builder.paperDeep;
+            this.paperKey = builder.paperKey;
+            this.muted = builder.muted;
+            this.orange = builder.orange;
+            this.orangeDeep = builder.orangeDeep;
+            this.acid = builder.acid;
+            this.keyStroke = builder.keyStroke;
+            this.keyShadow = builder.keyShadow;
+            this.onInkLabel = builder.onInkLabel;
+            this.onInkDivider = builder.onInkDivider;
+            this.onInkInset = builder.onInkInset;
+            this.onInkSheen = builder.onInkSheen;
+            this.softShadow = builder.softShadow;
+            this.softShadowHover = builder.softShadowHover;
+            this.softShadowEnter = builder.softShadowEnter;
+            this.container = builder.container;
+            this.onContainer = builder.onContainer;
+        }
+
+        /** Named construction; avoids a 22-position argument list. */
+        public static final class Builder {
+            private Style style;
+            private boolean dark;
+            private int ink;
+            private int inkSoft;
+            private int paper;
+            private int paperDeep;
+            private int paperKey;
+            private int muted;
+            private int orange;
+            private int orangeDeep;
+            private int acid;
+            private int keyStroke;
+            private int keyShadow;
+            private int onInkLabel;
+            private int onInkDivider;
+            private int onInkInset;
+            private int onInkSheen;
+            private int softShadow;
+            private int softShadowHover;
+            private int softShadowEnter;
+            private int container;
+            private int onContainer;
+
+            public Builder style(Style value) { style = value; return this; }
+            public Builder dark(boolean value) { dark = value; return this; }
+            public Builder ink(int value) { ink = value; return this; }
+            public Builder inkSoft(int value) { inkSoft = value; return this; }
+            public Builder paper(int value) { paper = value; return this; }
+            public Builder paperDeep(int value) { paperDeep = value; return this; }
+            public Builder paperKey(int value) { paperKey = value; return this; }
+            public Builder muted(int value) { muted = value; return this; }
+            public Builder orange(int value) { orange = value; return this; }
+            public Builder orangeDeep(int value) { orangeDeep = value; return this; }
+            public Builder acid(int value) { acid = value; return this; }
+            public Builder keyStroke(int value) { keyStroke = value; return this; }
+            public Builder keyShadow(int value) { keyShadow = value; return this; }
+            public Builder onInkLabel(int value) { onInkLabel = value; return this; }
+            public Builder onInkDivider(int value) { onInkDivider = value; return this; }
+            public Builder onInkInset(int value) { onInkInset = value; return this; }
+            public Builder onInkSheen(int value) { onInkSheen = value; return this; }
+            public Builder softShadow(int value) { softShadow = value; return this; }
+            public Builder softShadowHover(int value) { softShadowHover = value; return this; }
+            public Builder softShadowEnter(int value) { softShadowEnter = value; return this; }
+            public Builder container(int value) { container = value; return this; }
+            public Builder onContainer(int value) { onContainer = value; return this; }
+
+            public Palette build() {
+                return new Palette(this);
+            }
         }
 
         public boolean material() {
@@ -225,8 +273,79 @@ public final class Theme {
             return material() || flat() ? keyStroke : (dark ? 0x29F2ECDF : 0x26161511);
         }
 
+        public int primaryStroke() {
+            return flat() ? keyStroke : (dark ? 0xFFFF6A45 : ink);
+        }
+
+        public int logoBorder() {
+            return dark ? 0x33F2ECDF : 0x24161511;
+        }
+
         public int cardShadow() {
             return material() || flat() ? 0x00000000 : (dark ? 0x33000000 : 0x14161511);
+        }
+
+        public int fieldFill() {
+            return material() || flat() ? paperKey : (dark ? 0xFF1E1F19 : 0xFFEDE5D6);
+        }
+
+        public int fieldStroke() {
+            return material() || flat() ? keyStroke : (dark ? 0x33F2ECDF : 0x26161511);
+        }
+
+        public int fieldInnerShadow() {
+            return material() || flat() ? 0x00000000 : (dark ? 0x33000000 : 0x0F161511);
+        }
+
+        public int previewBadgeBg() {
+            return 0x14F2ECDF;
+        }
+
+        public int previewBadgeStroke() {
+            return 0x1FFFFFFF;
+        }
+
+        public int invalidText() {
+            return material() ? orange : 0xFFFFB39A;
+        }
+
+        public int backdropStart() {
+            if (material() || flat()) {
+                return paper;
+            }
+            return dark ? 0xFF1D1E18 : 0xFFF7F2E7;
+        }
+
+        public int backdropEnd() {
+            if (material()) {
+                return paperDeep;
+            }
+            if (flat()) {
+                return paper;
+            }
+            return dark ? paperDeep : 0xFFEBE3D3;
+        }
+
+        public int backdropGlow() {
+            if (material() || flat()) {
+                return 0x00000000;
+            }
+            return dark ? 0x10D8FF43 : 0x44FFFFFF;
+        }
+
+        public int backdropGrounding() {
+            if (material() || flat()) {
+                return 0x00000000;
+            }
+            return dark ? 0x40000000 : 0x0A2A1D0D;
+        }
+
+        public int backdropHairline() {
+            return dark ? 0x24F2ECDF : 0x17161511;
+        }
+
+        public int backdropHairlineTop() {
+            return dark ? 0x33F2ECDF : 0x24161511;
         }
 
         public int dotColor() {
@@ -303,37 +422,52 @@ public final class Theme {
             return Theme.mono();
         }
 
-        public static final Palette LIGHT = new Palette(
-                Style.CURRENT, false,
-                INK, INK_SOFT, PAPER, PAPER_DEEP, PAPER_KEY, MUTED,
-                ORANGE, ORANGE_DEEP, ACID, KEY_STROKE, KEY_SHADOW,
-                ON_INK_LABEL, ON_INK_DIVIDER, ON_INK_INSET, ON_INK_SHEEN,
-                SOFT_SHADOW, SOFT_SHADOW_HOVER, SOFT_SHADOW_ENTER,
-                INK, PAPER);
+        public static final Palette LIGHT = new Builder()
+                .style(Style.CURRENT).dark(false)
+                .ink(INK).inkSoft(INK_SOFT).paper(PAPER).paperDeep(PAPER_DEEP)
+                .paperKey(PAPER_KEY).muted(MUTED).orange(ORANGE).orangeDeep(ORANGE_DEEP)
+                .acid(ACID).keyStroke(KEY_STROKE).keyShadow(KEY_SHADOW)
+                .onInkLabel(ON_INK_LABEL).onInkDivider(ON_INK_DIVIDER)
+                .onInkInset(ON_INK_INSET).onInkSheen(ON_INK_SHEEN)
+                .softShadow(SOFT_SHADOW).softShadowHover(SOFT_SHADOW_HOVER)
+                .softShadowEnter(SOFT_SHADOW_ENTER).container(INK).onContainer(PAPER)
+                .build();
 
-        public static final Palette DARK = new Palette(
-                Style.CURRENT, true,
-                0xFFF2ECDF, 0xFFD8D1C3, 0xFF151611, 0xFF10110E, 0xFF22231D, 0xFFA19988,
-                ORANGE, ORANGE_DEEP, ACID, 0x38F2ECDF, 0x8C000000,
-                0x66F2ECDF, 0x1AF2ECDF, 0x1FF2ECDF, 0x0CFFFFFF,
-                0x33000000, 0x40000000, 0x33FF5B32,
-                0xFFF2ECDF, 0xFF151611);
+        public static final Palette DARK = new Builder()
+                .style(Style.CURRENT).dark(true)
+                .ink(0xFFF2ECDF).inkSoft(0xFFD8D1C3).paper(0xFF151611)
+                .paperDeep(0xFF10110E).paperKey(0xFF22231D).muted(0xFFA19988)
+                .orange(ORANGE).orangeDeep(ORANGE_DEEP).acid(ACID)
+                .keyStroke(0x38F2ECDF).keyShadow(0x8C000000)
+                .onInkLabel(0x66F2ECDF).onInkDivider(0x1AF2ECDF)
+                .onInkInset(0x1FF2ECDF).onInkSheen(0x0CFFFFFF)
+                .softShadow(0x33000000).softShadowHover(0x40000000)
+                .softShadowEnter(0x33FF5B32).container(0xFFF2ECDF)
+                .onContainer(0xFF151611).build();
 
-        public static final Palette FLAT_DARK = new Palette(
-                Style.FLAT, true,
-                0xFFF1EBDE, 0xFFC9C1B0, 0xFF10110C, 0xFF181914, 0xFF21221E, 0xFFA59E8C,
-                0xFFE26E5B, 0xFFB94F3E, 0xFFBFD065, 0xFFBFD065, 0x00000000,
-                0xFFA59E8C, 0x66BFD065, 0xBFBFD065, 0x00000000,
-                0x00000000, 0x00000000, 0x00000000,
-                0xFFBFD065, 0xFF21221E);
+        public static final Palette FLAT_DARK = new Builder()
+                .style(Style.FLAT).dark(true)
+                .ink(0xFFF1EBDE).inkSoft(0xFFC9C1B0).paper(0xFF10110C)
+                .paperDeep(0xFF181914).paperKey(0xFF21221E).muted(0xFFA59E8C)
+                .orange(0xFFE26E5B).orangeDeep(0xFFB94F3E).acid(0xFFBFD065)
+                .keyStroke(0xFFBFD065).keyShadow(0x00000000)
+                .onInkLabel(0xFFA59E8C).onInkDivider(0x66BFD065)
+                .onInkInset(0xBFBFD065).onInkSheen(0x00000000)
+                .softShadow(0x00000000).softShadowHover(0x00000000)
+                .softShadowEnter(0x00000000).container(0xFFBFD065)
+                .onContainer(0xFF21221E).build();
 
-        public static final Palette FLAT_LIGHT = new Palette(
-                Style.FLAT, false,
-                0xFF21221E, 0xFF4B483D, 0xFFF7F2E7, 0xFFFFFFFF, 0xFFF1EBDE, 0xFF746E60,
-                0xFFE26E5B, 0xFFB94F3E, 0xFFBFD065, 0xFFBFD065, 0x00000000,
-                0xFF746E60, 0x99BFD065, 0xFFBFD065, 0x00000000,
-                0x00000000, 0x00000000, 0x00000000,
-                0xFFBFD065, 0xFF21221E);
+        public static final Palette FLAT_LIGHT = new Builder()
+                .style(Style.FLAT).dark(false)
+                .ink(0xFF21221E).inkSoft(0xFF4B483D).paper(0xFFF7F2E7)
+                .paperDeep(0xFFFFFFFF).paperKey(0xFFF1EBDE).muted(0xFF746E60)
+                .orange(0xFFE26E5B).orangeDeep(0xFFB94F3E).acid(0xFFBFD065)
+                .keyStroke(0xFFBFD065).keyShadow(0x00000000)
+                .onInkLabel(0xFF746E60).onInkDivider(0x99BFD065)
+                .onInkInset(0xFFBFD065).onInkSheen(0x00000000)
+                .softShadow(0x00000000).softShadowHover(0x00000000)
+                .softShadowEnter(0x00000000).container(0xFFBFD065)
+                .onContainer(0xFF21221E).build();
     }
 
     public enum Mode { LIGHT, DARK }
@@ -368,6 +502,12 @@ public final class Theme {
 
     private static volatile Palette materialLight;
     private static volatile Palette materialDark;
+
+    /** Drop generated Material You palettes after a configuration/style change. */
+    public static synchronized void invalidateMaterialPalettes() {
+        materialLight = null;
+        materialDark = null;
+    }
 
     public static Palette palette(Context context) {
         final boolean dark = isDark(context);
@@ -409,15 +549,18 @@ public final class Theme {
         final int outline = dark ? 0xFF938F99 : 0xFF79747E;
         final int outlineVariant = dark ? 0xFF49454F : 0xFFCAC4D0;
 
-        return new Palette(
-                Style.MATERIAL_YOU, dark,
-                onSurface, onSurfaceVariant, surface, surfaceLow, surfaceHigh, onSurfaceVariant,
-                primary, primaryContainer, primary, outlineVariant, 0x14000000,
-                onSurfaceVariant, outlineVariant, withAlpha(outlineVariant, 0x66), 0x00000000,
-                dark ? 0x33000000 : 0x14000000,
-                dark ? 0x40000000 : 0x1F000000,
-                withAlpha(primary, 0x33),
-                primaryContainer, onContainer);
+        return new Palette.Builder()
+                .style(Style.MATERIAL_YOU).dark(dark)
+                .ink(onSurface).inkSoft(onSurfaceVariant).paper(surface)
+                .paperDeep(surfaceLow).paperKey(surfaceHigh).muted(onSurfaceVariant)
+                .orange(primary).orangeDeep(primaryContainer).acid(primary)
+                .keyStroke(outlineVariant).keyShadow(0x14000000)
+                .onInkLabel(onSurfaceVariant).onInkDivider(outlineVariant)
+                .onInkInset(withAlpha(outlineVariant, 0x66)).onInkSheen(0x00000000)
+                .softShadow(dark ? 0x33000000 : 0x14000000)
+                .softShadowHover(dark ? 0x40000000 : 0x1F000000)
+                .softShadowEnter(withAlpha(primary, 0x33))
+                .container(primaryContainer).onContainer(onContainer).build();
     }
 
     private static int dynamicAccent(Context context, boolean dark) {
@@ -495,16 +638,19 @@ public final class Theme {
         if (fontsInstalled) {
             return;
         }
-        fontsInstalled = true;
         try {
             AssetManager assets = context.getApplicationContext().getAssets();
             monoRegular = Typeface.createFromAsset(assets, "fonts/CascadiaMono-Medium.ttf");
             monoBold = Typeface.createFromAsset(assets, "fonts/CascadiaMono-Bold.ttf");
             agtRegular = Typeface.createFromAsset(assets,
                     "fonts/AbstractGeometricTypeface-Regular.otf");
+            fontsInstalled = true;
         } catch (Throwable ignored) {
+            // Keep the install flag false so a later call can retry; mono() and
+            // agt() already have system-typeface fallbacks.
             monoRegular = null;
             monoBold = null;
+            agtRegular = null;
         }
     }
 

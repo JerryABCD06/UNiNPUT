@@ -112,36 +112,52 @@ stateDiagram-v2
 
 ```
 dev.codepoint.ime
-├─ CodepointImeService        IME 生命周期、状态机、输入动作、Insets、切换键盘、按偏好重建视图
+├─ CodepointImeService        IME 生命周期、输入动作、Insets、设置入口、配置快照比较
+├─ AppearanceConfig           Prefs + Theme 的不可变快照，Service/View 的单一配置入口
 ├─ SettingsActivity           启用/选择/试打/外观设置/用法（纯代码布局）
+├─ PreferenceKey              设置行的资源、值、读写与是否 recreate
+├─ ImeStatusChecker           后台查询 IME 启用/选中状态（generation/cancel 生命周期）
+├─ SoundFileImporter          后台复制/校验/备份替换自定义音频
 ├─ Prefs                      SharedPreferences：预览模式、键区高度、柔和阴影
 ├─ core/Codepoint             纯 JVM：解析、标量校验、不可见判定、格式化
+├─ core/InputSession          可变 buffer + 单一 append/backspace/clear API
+├─ core/InputState            不可变 buffer 快照（digits/scalar/valid/invisible）
 └─ ui/
    ├─ ImePanelView            根容器：预览条 + 键区 + 动作列 + 页脚、测量与 Insets 应用
    ├─ PreviewStripView        深色预览条（全部 Canvas 绘制）
    ├─ KeyView                 单个按键：绘制、按压/hover 动画、预渲染柔光、长按连发、触感/音效、无障碍
    ├─ KeycapDrawable          进度驱动的键帽视觉（按压/hover 0..1），键帽与设置页按钮共用
    ├─ KeycapButton            设置页按钮：TextView + KeycapDrawable + 同一套动画
+   ├─ PressFeedbackController 共享按键/按钮的 press/hover 动画状态机
    ├─ Motion                  共享时长/缓动/动画开关判断（120ms，几何 80ms）
    ├─ PaperBackdropDrawable   纸面背景 + 高光 + 内描边
    ├─ FieldDrawable           设置页试打框背景
    └─ Theme                   颜色 / dp / sp / Typeface；Palette/Mode 解析跟随系统
 ```
 
+### 状态与配置边界
+
+- `AppearanceConfig.load()` 是 Service/View 之间唯一的配置快照；`equals()` 决定是否重建。
+- `InputSession` 是 buffer 的唯一写入口；`InputState` 是预览、校验和提交共用的只读快照。
+- `SoundFileImporter` 在后台复制、用 `MediaMetadataRetriever` 校验，并在旧文件备份成功
+  后才替换；失败恢复旧文件。
+- `ImeStatusChecker` 用单线程 executor；`cancel()`/`shutdown()` 使旧结果失效。
+
 ### CodepointImeService
 
-- 持有唯一的 `StringBuilder digits`，所有键事件都汇到这里。
-- `onDigit(char)`：未满 6 位则追加；满了走 `reject()`。
-- `onBackspace()` / `onBackspaceRepeat()`：有缓冲删一位，否则
-  `sendDownUpKeyEvents(KEYCODE_DEL)`。
-- `onEnter()`：有缓冲 → `Codepoint.parse` + `isScalar` + `commitText(text, 1)`；
-  空缓冲 → `performEnterOrAction()`。
+- 持有唯一的 `InputSession`，所有键事件都汇到这里；`AppearanceConfig` 是视图重建的
+  唯一配置签名，不再维护 10 个 `applied*` 字段。
+- `onDigit(char)`：`InputSession.append` 成功则更新预览；满 6 位走 `reject()`。
+- `onBackspace()` / `onBackspaceRepeat()`：`InputSession.backspace` 成功则更新预览，
+  否则 `sendDownUpKeyEvents(KEYCODE_DEL)`。
+- `onEnter()`：从 `InputState` 取 scalar/valid，合法且 connection 存在则
+  `commitText(text, 1)`；空缓冲 → `performEnterOrAction()`。
 - `performEnterOrAction()`：读 `EditorInfo.imeOptions`：
   - 多行输入框或 `IME_FLAG_NO_ENTER_ACTION` → `KEYCODE_ENTER`（换行）
   - 否则有明确 action（搜索/发送/完成）→ `InputConnection.performEditorAction(action)`
   - 都没有 → `KEYCODE_ENTER`
-- `onSwitchKeyboard()`：先 `switchToNextInputMethod(false)`，失败再
-  `InputMethodManager.showInputMethodPicker()`。IME 窗口里后者不保证生效，所以顺序很重要。
+- `onOpenSettings()`：短按预览左侧 Logo／齿轮时用 `FLAG_ACTIVITY_NEW_TASK` 打开
+  `SettingsActivity`；长按切换输入法已移除。
 - `onConfigurationChanged`：方向变化时重建输入视图并清空缓冲。
 - `applyOpaqueWindowBackground()`：把 IME 窗口与 decor 的画布铺成纸色，详见第 6 节。
 
@@ -157,7 +173,7 @@ dev.codepoint.ime
 - `onMeasure()` 用 `MeasureSpec.EXACTLY` 手动测量 column，再把最终高度
   `setMeasuredDimension(width, columnHeight)` 报给系统 —— IME 窗口的高度就由它决定。
 - `setNavInset(px)` 把导航栏高度加到 column 底部 padding；不改变其他内容位置。
-- 预览条长按 → `callback.onSwitchKeyboard()`。
+- 预览条 Logo 区短按 → `callback.onOpenSettings()`；其余区域不拦截触摸。
 
 ### PreviewStripView
 
@@ -384,7 +400,7 @@ window.getDecorView().setBackgroundColor(Theme.PAPER);        // decor 层
 ## 9. 技术债与边界
 
 - 外观有 SharedPreferences 设置；主题三档、预览、高度、阴影都会在 IME 重建时读取。
-- 键位是无障碍可点击的，但"长按预览条切换键盘"没有暴露为无障碍自定义动作。
+- 键位与 Logo 入口都可以点击；Logo 入口暴露为无障碍 `ACTION_CLICK`。
 - 平板/折叠屏只做了最大宽度约束，没有分屏/悬浮键盘适配。
 - 预览字形依赖系统字体；不同 ROM 下同一个码点的形状可能不同。
 - 真机回归仍不完整：1.1.0 的窗口背景修复已在模拟器的深色应用/3 键导航下验证，仍待报告问题的真机确认。

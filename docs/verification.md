@@ -2,7 +2,7 @@
 
 环境：Android Emulator · Android 17（API 37）· 1080×2400 · 420dpi ·
 `google_apis_playstore` x86_64 AVD · 手势导航与 3 键导航各测一轮 ·
-应用版本 **2.5.2**（versionCode 27，minSdk 21 / targetSdk 36）。
+应用版本 **2.6.0**（versionCode 32，minSdk 21 / targetSdk 36）。
 
 所有结论都来自真实的 `adb install` + `ime enable/set` + 点击/截图，不是单元测试的推断。
 验证用的模拟器在结束后已关闭，不随项目分发。
@@ -11,7 +11,7 @@
 
 | 项目 | 结果 |
 | --- | --- |
-| `tools\build.ps1`（aapt2 → javac → d8 → zip → zipalign → apksigner） | 通过，产物约 426 KB |
+| `tools\build.ps1`（aapt2 → javac → d8 → zip → zipalign → apksigner） | 通过，产物约 454 KB |
 | `apksigner verify --print-certs` | 签名通过，SHA-256 `a050ed68…`（与 1.0.0–1.1.0 同一密钥，可覆盖升级） |
 | `tools\test.ps1`（纯 JVM Unicode 规则） | **PASS 35 checks** |
 
@@ -19,7 +19,7 @@
 
 | # | 用例 | 结果 | 证据 |
 | --- | --- | --- | --- |
-| 1 | 覆盖安装 2.5.2、启用、选中 IME | 通过：`ime list` 可见，`default_input_method` 指向本应用 | — |
+| 1 | 覆盖安装 2.6.0、启用、选中 IME | 通过：`ime list` 可见，`default_input_method` 指向本应用 | — |
 | 2 | 键盘视图出现（模拟器带硬件键盘，覆盖 `onEvaluateInputViewShown`） | 通过 | `02-keyboard.png` |
 | 3 | 空状态：`U+` + 6 个占位点 + 幽灵 `U+` | 通过 | `02-keyboard.png` |
 | 4 | 输入 `4F60` 预览「你」 | 通过，serif acid 字形 | `03-preview-cjk.png` |
@@ -33,7 +33,7 @@
 | 12 | 不可见字符 `U+0020` | 通过：`GLYPH / 不可见` + 绿色 `SPACE` 短名 | `17-invisible.png` |
 | 13 | 数字键按下态 | 通过：80ms 下沉 2dp、填色 acid、硬阴影消失、内阴影出现 | `14-key-pressed.png` |
 | 14 | 横屏 8×2 布局 | 通过：自动重排、铺满宽度、动作列在右 | `16-landscape.png` |
-| 15 | 长按预览条切换键盘 | 通过：`default_input_method` 由本应用切到 Gboard | 实测 |
+| 15 | 点按预览左侧 Logo／齿轮 | 通过：打开 `SettingsActivity`（logcat `START ... SettingsActivity`）；长按切换已移除 | 实测 |
 | 16 | 第三方应用（系统「设置」搜索框） | 通过：`4F60` → 搜索词「你」，回车触发搜索 | `20-search-result.png` |
 | 17 | 权限面 | 仅 `android.permission.VIBRATE`：`aapt2 dump permissions` 只列出该 normal 权限；无网络、存储、剪贴板权限 | — |
 | 18 | **深色应用背景下键盘不透明**（1.1.0 修复回归） | 通过：设置（深色）搜索页上键盘整块纸色，无应用内容透出 | `21-dark-app.png` |
@@ -72,6 +72,14 @@
 | 51 | **AOSP 咚咚声**（2.5.0） | 通过：`res/raw/keypress_standard.ogg` 来自 AOSP Apache-2.0；TapSound 在键盘创建时预加载；选项为关/咚咚声/自定义，咚咚声不显示选文件按钮 | `40-feedback-settings.png` |
 | 52 | **咚咚声 OGG 解压修复**（2.5.1） | 通过：APK 内 `.ogg` 为 Stored（未压缩），SoundPool 加载 status=0；自定义文件路径仍正常 | — |
 | 53 | **小地球切换修复**（2.5.2） | 通过：vivo V2361A / Android 16 崩溃栈为系统 IME 导航栏 `NavigationBarView` 调用 `Vibrator.vibrate()` 的 `SecurityException`；APK 现声明 `android.permission.VIBRATE` | `globe-hits.log`（用户提供，不随包） |
+| 54 | **输入状态与配置收口**（2.5.3） | 通过：`AppearanceConfig` 替代 Service 的 10 个 applied 字段；`InputSession`/`InputState` 统一 buffer、校验和预览状态；JVM 56 checks | `tools/test.ps1` |
+| 55 | **异步音频/许可/状态生命周期**（2.5.3） | 通过：自定义音频后台导入、临时文件校验、旧文件备份；许可弹窗列出 Apache/AOSP/AGT/Cascadia；状态查询有 generation/cancel 生命周期 | 模拟器导入与许可弹窗手测 |
+| 56 | **APK 契约检查**（2.5.3） | 通过：`tools/verify-apk.ps1` 校验 versionCode/versionName、仅 VIBRATE 权限、AOSP OGG 为 Stored、四个许可资产 | `tools/verify-apk.ps1` |
+| 57 | **点按音量条**（2.5.4） | 通过：0–100% SeekBar 持久化到 `sound_volume`，TapSound 对咚咚声/自定义统一使用该音量；设置页实时显示百分比 | `40-feedback-settings.png` |
+| 58 | **全幅 Logo**（2.5.4） | 通过：legacy 图标、adaptive foreground、monochrome 均使用源 SVG 全 viewport | 模拟器设置页与图标手测 |
+| 59 | **Logo 边框保留**（2.5.5） | 通过：设置页 Logo 与键盘预览徽标恢复原有圆角边框/裁切，框内改用新 SVG 图标；APP 图标仍为全 viewport | `44-logo-border.png`、键盘预览手测 |
+| 60 | **主题化音量条**（2.5.6） | 通过：Current 凹槽/纸键帽、Material tonal 胶囊/圆环、Flat 细描边/方形酸绿拇指；触摸、键盘、无障碍滚动动作与持久化正常 | `40-feedback-settings.png`、`45-slider-material.png`、`46-slider-flat.png` |
+| 61 | **设置入口与齿轮选项**（2.6.0） | 通过：长按切换键盘移除；短按 Logo 位启动 SettingsActivity；`Logo / 齿轮` 选项持久化，Current/Material/Flat 分别绘制纸键帽、圆形 tonal、描边方形齿轮 | `47-logo-gear.png` |
 
 ## 截图
 

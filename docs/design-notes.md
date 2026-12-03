@@ -69,8 +69,7 @@ Android 输入法和网页有一个根本区别：**IME 只负责产生文本，
   `KEYCODE_ENTER`；否则 `performEditorAction(action)`，这样搜索框回车是搜索、发送框回车是发送。
 - **非法码点**：`D800–DFFF`、`> U+10FFFF`、空缓冲按回车且无编辑器动作时，清空缓冲 +
   橙色边框闪烁 + 拒绝触感，不写任何文本。
-- **长按预览条**：`switchToNextInputMethod(false)`；只有一个键盘时回退到
-  `showInputMethodPicker()`（后者在 IME 窗口里不保证生效，所以先试前者）。
+- **Logo／齿轮入口**：短按预览左侧打开设置页；可切换显示 Logo 或齿轮；长按切换已移除。
 
 ## 与原型不同的取舍
 
@@ -103,6 +102,38 @@ Android 输入法和网页有一个根本区别：**IME 只负责产生文本，
 `HEX IME / UNICODE`，比原来的 `CODE POINT IME / UNICODE` 更贴近新版品牌。
 
 
+## 2.6.0：设置入口与齿轮
+
+- 移除长按预览条切换输入法；短按左侧 Logo 打开设置页。
+- 新增 `Logo / 齿轮` 偏好；齿轮按 Current/Material/Flat 分别用纸键帽、圆形 tonal、描边方形。
+- 预览条只在 Logo 区域拦截触摸，其他区域不响应。
+
+## 2.5.6：主题化音量条
+
+- 用自绘 `VolumeSlider` 替代原生 SeekBar：Current 凹槽+纸键帽拇指，Material tonal
+  胶囊+圆环拇指，Flat 细描边+方形酸绿拇指。
+- 保留 0–100 持久化、实时百分比、键盘/无障碍操作；音量同时作用于咚咚声与自定义。
+
+## 2.5.5：保留 Logo 边框
+
+- 设置页 Logo 与键盘预览徽标恢复原有圆角框/描边；只替换框内的新 SVG 图标。
+- APP 图标资源仍是源 SVG 全 viewport，不添加内边距；adaptive 的系统 mask 除外。
+
+## 2.5.4：音量与全幅 Logo
+
+- 点按音效新增 `sound_volume`（0–100），咚声和自定义都通过同一 `TapSound` 音量播放。
+- Logo 源 SVG 是 226.77 全幅方图：APP 图标 legacy/adaptive/monochrome 按完整 viewport
+  映射；设置页与预览徽标保留圆形边框，只替换框内图标。
+- 音量条用原生 SeekBar，颜色取自当前 Palette，并实时显示百分比。
+
+## 2.5.3：状态与生命周期整理
+
+- `AppearanceConfig` 成为 Service 与 View 之间的不可变配置快照；`InputSession`/`InputState`
+  统一 buffer、校验和预览状态。
+- `PreferenceKey`、`ImeStatusChecker`、`SoundFileImporter`、`PressFeedbackController` 拆出；
+  音频导入后台化、临时文件校验、旧文件备份；许可列出全部第三方资产。
+- `Theme.Palette` 改用 Builder；UI 文案资源化；补 56 项 JVM 检查和 APK 契约检查。
+
 ## 2.5.2：小地球崩溃修复
 
 - vivo V2361A / Android 16 上，系统 IME 导航栏的小地球点击会在输入法进程内调用
@@ -128,7 +159,7 @@ Android 输入法和网页有一个根本区别：**IME 只负责产生文本，
 
 - AGT 的 cap-height 视觉中心高于字体线框中心；用参考字形 `0` 的 ink bbox 计算整体 offset，
   只改 Flat。
-- Current footer 去掉「长按预览切换键盘」文案，保留长按行为。
+- Current footer 去掉「长按预览切换键盘」文案；入口改为点按 Logo／齿轮。
 - Material/Flat 之前为无 footer 的视觉平衡多留了 14/12dp；现在统一收掉，避免出现一段空白。
 
 ## 2.4.1：方形精确修正

@@ -50,26 +50,26 @@ public final class PaperBackdropDrawable extends Drawable {
                 grounding = null;
             } else if (palette.material()) {
                 base = new LinearGradient(0, 0, 0, h,
-                        new int[]{palette.paper, palette.paperDeep},
+                        new int[]{palette.backdropStart(), palette.backdropEnd()},
                         new float[]{0f, 1f}, Shader.TileMode.CLAMP);
                 glow = null;
                 grounding = null;
             } else if (palette.dark) {
                 base = new LinearGradient(0, 0, w * 0.72f, h,
-                        new int[]{0xFF1D1E18, palette.paper, palette.paperDeep},
+                        new int[]{palette.backdropStart(), palette.paper, palette.backdropEnd()},
                         new float[]{0f, 0.52f, 1f}, Shader.TileMode.CLAMP);
                 glow = new RadialGradient(w * 0.82f, h * 0.18f, Math.max(w, h) * 0.46f,
-                        new int[]{0x10D8FF43, 0x00D8FF43}, null, Shader.TileMode.CLAMP);
+                        new int[]{palette.backdropGlow(), 0x00000000}, null, Shader.TileMode.CLAMP);
                 grounding = new LinearGradient(0f, h - 40f * density, 0f, (float) h,
-                        new int[]{0x00000000, 0x40000000}, null, Shader.TileMode.CLAMP);
+                        new int[]{0x00000000, palette.backdropGrounding()}, null, Shader.TileMode.CLAMP);
             } else {
                 base = new LinearGradient(0, 0, w * 0.72f, h,
-                        new int[]{0xFFF7F2E7, palette.paper, 0xFFEBE3D3},
+                        new int[]{palette.backdropStart(), palette.paper, palette.backdropEnd()},
                         new float[]{0f, 0.52f, 1f}, Shader.TileMode.CLAMP);
                 glow = new RadialGradient(w * 0.82f, h * 0.18f, Math.max(w, h) * 0.46f,
-                        new int[]{0x44FFFFFF, 0x00FFFFFF}, null, Shader.TileMode.CLAMP);
+                        new int[]{palette.backdropGlow(), 0x00000000}, null, Shader.TileMode.CLAMP);
                 grounding = new LinearGradient(0f, h - 40f * density, 0f, (float) h,
-                        new int[]{0x00000000, 0x0A2A1D0D}, null, Shader.TileMode.CLAMP);
+                        new int[]{0x00000000, palette.backdropGrounding()}, null, Shader.TileMode.CLAMP);
             }
             builtWidth = w;
             builtHeight = h;
@@ -98,11 +98,11 @@ public final class PaperBackdropDrawable extends Drawable {
         if (!palette.material() && !palette.flat()) {
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(Math.max(1f, density));
-            paint.setColor(palette.dark ? 0x24F2ECDF : 0x17161511);
+            paint.setColor(palette.backdropHairline());
             canvas.drawRect(bounds.left + 0.5f, bounds.top + 0.5f,
                     bounds.right - 0.5f, bounds.bottom - 0.5f, paint);
 
-            paint.setColor(palette.dark ? 0x33F2ECDF : 0x24161511);
+            paint.setColor(palette.backdropHairlineTop());
             canvas.drawLine(bounds.left, bounds.top + density * 0.5f,
                     bounds.right, bounds.top + density * 0.5f, paint);
         }

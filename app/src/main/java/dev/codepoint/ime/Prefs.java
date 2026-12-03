@@ -23,6 +23,8 @@ public final class Prefs {
     public static final String KEY_HAPTIC = "haptic";
     public static final String KEY_SOUND_MODE = "sound_mode";
     public static final String KEY_SOUND_PATH = "sound_path";
+    public static final String KEY_SOUND_VOLUME = "sound_volume";
+    public static final String KEY_LOGO_GEAR = "logo_gear";
 
     public static final int PREVIEW_COMPACT = 0;
     public static final int PREVIEW_FAITHFUL = 1;
@@ -138,6 +140,22 @@ public final class Prefs {
     public static void setSoundMode(Context context, int mode) {
         get(context).edit().putInt(KEY_SOUND_MODE,
                 clamp(mode, SOUND_OFF, SOUND_DONG)).apply();
+    }
+
+    public static int soundVolume(Context context) {
+        return clamp(get(context).getInt(KEY_SOUND_VOLUME, 100), 0, 100);
+    }
+
+    public static void setSoundVolume(Context context, int volume) {
+        get(context).edit().putInt(KEY_SOUND_VOLUME, clamp(volume, 0, 100)).apply();
+    }
+
+    public static boolean logoAsGear(Context context) {
+        return get(context).getBoolean(KEY_LOGO_GEAR, false);
+    }
+
+    public static void setLogoAsGear(Context context, boolean enabled) {
+        get(context).edit().putBoolean(KEY_LOGO_GEAR, enabled).apply();
     }
 
     public static String soundPath(Context context) {

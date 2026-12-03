@@ -35,7 +35,7 @@ pwsh -File tools\install.ps1               # 安装 + 启用 + 选中 + 打开�
 
 | 文件 | 说明 |
 | --- | --- |
-| `dist/codepoint-ime.apk` | 最终签名 APK（约 426 KB，含字体） |
+| `dist/codepoint-ime.apk` | 最终签名 APK（约 454 KB，含字体） |
 | `build/` | 中间产物（res.zip、base.apk、classes.dex、aligned.apk、stage 目录），可随时删除 |
 | `keystore/codepoint-ime.jks` | 本地自签名密钥（首次构建自动生成） |
 
@@ -73,8 +73,8 @@ pwsh -File tools\install.ps1               # 安装 + 启用 + 选中 + 打开�
 `build.ps1` 顶部：
 
 ```powershell
-$VersionCode = 27
-$VersionName = "2.5.2"
+$VersionCode = 32
+$VersionName = "2.6.0"
 $MinSdk = 21
 $TargetSdk = 36
 ```
@@ -179,7 +179,7 @@ adb shell am start -n dev.codepoint.ime/.SettingsActivity
 10. 输入 `20`，预览为不可见点阵；回车插入空格。
 11. 按住数字键，键帽下沉变 acid，松手恢复。
 12. 横屏，键盘变 8×2；旋转回竖屏恢复 4×4。
-13. 长按预览条，切换到下一个键盘（或打开选择器）。
+13. 点按预览左侧 Logo／齿轮，打开设置页。
 14. 在第三方应用（系统设置搜索、短信、浏览器地址栏）各试一次。
 15. `aapt2 dump permissions` 只有包名一行。
 16. 切到深色应用（系统设置搜索），键盘背景整块纸色、不透明。

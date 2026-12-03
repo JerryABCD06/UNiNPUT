@@ -1,6 +1,6 @@
 package dev.codepoint.ime;
 
-import android.content.Context;
+import android.content.Intent;
 import android.content.res.Configuration;
 import android.graphics.drawable.ColorDrawable;
 import android.inputmethodservice.InputMethodService;
@@ -12,9 +12,10 @@ import android.view.Window;
 import android.view.WindowInsets;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
-import android.view.inputmethod.InputMethodManager;
 
 import dev.codepoint.ime.core.Codepoint;
+import dev.codepoint.ime.core.InputSession;
+import dev.codepoint.ime.core.InputState;
 import dev.codepoint.ime.ui.ImePanelView;
 import dev.codepoint.ime.ui.Theme;
 
@@ -35,19 +36,10 @@ import dev.codepoint.ime.ui.Theme;
  */
 public class CodepointImeService extends InputMethodService implements ImePanelView.Callback {
 
-    private final StringBuilder digits = new StringBuilder(Codepoint.MAX_DIGITS);
+    private final InputSession input = new InputSession();
     private ImePanelView panel;
     private int lastOrientation = Configuration.ORIENTATION_UNDEFINED;
-    private int appliedPreviewMode = -1;
-    private int appliedHeightMode = -1;
-    private boolean appliedSoftShadow;
-    private int appliedThemeMode = -1;
-    private boolean appliedDark;
-    private int appliedPressAnimation = -1;
-    private int appliedThemeStyle = -1;
-    private boolean appliedHaptic;
-    private int appliedSoundMode = -1;
-    private String appliedSoundPath = "";
+    private AppearanceConfig appliedConfig;
 
     // ------------------------------------------------------------ lifecycle --
 
@@ -67,59 +59,51 @@ public class CodepointImeService extends InputMethodService implements ImePanelV
     }
 
     private ImePanelView buildPanel() {
-        ImePanelView view = new ImePanelView(this, this);
-        view.setDigits(digits.toString());
+        final AppearanceConfig config = AppearanceConfig.load(this);
+        ImePanelView view = new ImePanelView(this, config, Theme.palette(this), this);
+        view.setInputState(input.state());
         return view;
     }
 
     private void rememberPreferences() {
-        appliedPreviewMode = Prefs.previewMode(this);
-        appliedHeightMode = Prefs.heightMode(this);
-        appliedSoftShadow = Prefs.softShadow(this);
-        appliedThemeMode = Prefs.themeMode(this);
-        appliedDark = Theme.isDark(this);
-        appliedPressAnimation = Prefs.pressAnimation(this);
-        appliedThemeStyle = Prefs.themeStyle(this);
-        appliedHaptic = Prefs.hapticEnabled(this);
-        appliedSoundMode = Prefs.soundMode(this);
-        appliedSoundPath = Prefs.soundPath(this);
+        appliedConfig = AppearanceConfig.load(this);
     }
 
     private boolean preferencesChanged() {
-        return appliedPreviewMode != Prefs.previewMode(this)
-                || appliedHeightMode != Prefs.heightMode(this)
-                || appliedSoftShadow != Prefs.softShadow(this)
-                || appliedThemeMode != Prefs.themeMode(this)
-                || appliedDark != Theme.isDark(this)
-                || appliedPressAnimation != Prefs.pressAnimation(this)
-                || appliedThemeStyle != Prefs.themeStyle(this)
-                || appliedHaptic != Prefs.hapticEnabled(this)
-                || appliedSoundMode != Prefs.soundMode(this)
-                || !appliedSoundPath.equals(Prefs.soundPath(this));
+        return appliedConfig == null
+                || !appliedConfig.equals(AppearanceConfig.load(this));
+    }
+
+    private void replacePanel() {
+        final ImePanelView old = panel;
+        panel = buildPanel();
+        rememberPreferences();
+        setInputView(panel);
+        if (old != null && old != panel) {
+            old.releaseSound();
+        }
     }
 
     @Override
     public void onStartInputView(EditorInfo info, boolean restarting) {
         super.onStartInputView(info, restarting);
-        digits.setLength(0);
+        input.clear();
         if (panel == null) {
             panel = buildPanel();
             rememberPreferences();
             setInputView(panel);
         } else if (preferencesChanged()) {
-            panel = buildPanel();
-            rememberPreferences();
-            setInputView(panel);
+            replacePanel();
         }
-        panel.setDigits("");
+        panel.setInputState(input.state());
         applyWindowInsets();
     }
 
     @Override
     public void onFinishInputView(boolean finishingInput) {
-        digits.setLength(0);
+        input.clear();
         if (panel != null) {
-            panel.setDigits("");
+            panel.setInputState(input.state());
         }
         super.onFinishInputView(finishingInput);
     }
@@ -128,15 +112,15 @@ public class CodepointImeService extends InputMethodService implements ImePanelV
     public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
         final boolean orientationChanged = newConfig.orientation != lastOrientation;
-        final boolean themeChanged = appliedDark != Theme.isDark(this);
+        final boolean themeChanged = appliedConfig != null
+                && appliedConfig.dark != Theme.isDark(this);
         if (orientationChanged || themeChanged) {
             if (orientationChanged) {
-                digits.setLength(0);
+                input.clear();
             }
             lastOrientation = newConfig.orientation;
-            panel = buildPanel();
-            rememberPreferences();
-            setInputView(panel);
+            Theme.invalidateMaterialPalettes();
+            replacePanel();
             applyWindowInsets();
             applyOpaqueWindowBackground();
         }
@@ -231,12 +215,13 @@ public class CodepointImeService extends InputMethodService implements ImePanelV
 
     @Override
     public void onDigit(char value) {
-        if (digits.length() >= Codepoint.MAX_DIGITS) {
+        if (!input.append(value)) {
             reject();
             return;
         }
-        digits.append(Codepoint.toHex(value));
-        panel.setDigits(digits.toString());
+        if (panel != null) {
+            panel.setInputState(input.state());
+        }
     }
 
     @Override
@@ -250,10 +235,9 @@ public class CodepointImeService extends InputMethodService implements ImePanelV
     }
 
     private void deleteOne() {
-        if (digits.length() > 0) {
-            digits.deleteCharAt(digits.length() - 1);
+        if (input.backspace()) {
             if (panel != null) {
-                panel.setDigits(digits.toString());
+                panel.setInputState(input.state());
             }
             return;
         }
@@ -262,27 +246,27 @@ public class CodepointImeService extends InputMethodService implements ImePanelV
 
     @Override
     public void onEnter() {
-        if (digits.length() == 0) {
+        final InputState state = input.state();
+        if (state.isEmpty()) {
             performEnterOrAction();
             return;
         }
-        int codePoint = Codepoint.parse(digits.toString());
         InputConnection connection = getCurrentInputConnection();
-        if (codePoint < 0 || !Codepoint.isScalar(codePoint) || connection == null) {
+        if (!state.valid || connection == null) {
             reject();
             return;
         }
-        connection.commitText(Codepoint.toText(codePoint), 1);
-        digits.setLength(0);
+        connection.commitText(Codepoint.toText(state.codePoint), 1);
+        input.clear();
         if (panel != null) {
-            panel.setDigits("");
+            panel.setInputState(input.state());
         }
     }
 
     private void reject() {
-        digits.setLength(0);
+        input.clear();
         if (panel != null) {
-            panel.setDigits("");
+            panel.setInputState(input.state());
             panel.flashReset();
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 panel.performHapticFeedback(HapticFeedbackConstants.REJECT);
@@ -313,28 +297,29 @@ public class CodepointImeService extends InputMethodService implements ImePanelV
         sendDownUpKeyEvents(KeyEvent.KEYCODE_ENTER);
     }
 
-    /** Long-press on the preview strip: hand over to another keyboard. */
+    /** Tap the logo/settings slot in the preview strip. */
     @Override
-    public void onSwitchKeyboard() {
-        // switchToNextInputMethod() is the API designed for an IME; the picker
-        // is only a fallback (some platforms ignore the picker call when it
-        // originates from an input method window).
-        if (switchToNextInputMethod(false)) {
-            return;
-        }
-        InputMethodManager manager =
-                (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
-        if (manager != null) {
-            manager.showInputMethodPicker();
-        }
+    public void onOpenSettings() {
+        Intent intent = new Intent(this, SettingsActivity.class);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        startActivity(intent);
     }
 
     @Override
     public void onUnbindInput() {
-        digits.setLength(0);
+        input.clear();
         if (panel != null) {
-            panel.setDigits("");
+            panel.setInputState(input.state());
         }
         super.onUnbindInput();
+    }
+
+    @Override
+    public void onDestroy() {
+        if (panel != null) {
+            panel.releaseSound();
+            panel = null;
+        }
+        super.onDestroy();
     }
 }

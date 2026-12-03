@@ -29,17 +29,17 @@ public final class FieldDrawable extends Drawable {
         float radius = palette.fieldRadiusDp() * density;
 
         paint.setStyle(Paint.Style.FILL);
-        paint.setColor(palette.material() || palette.flat() ? palette.paperKey : (palette.dark ? 0xFF1E1F19 : 0xFFEDE5D6));
+        paint.setColor(palette.fieldFill());
         canvas.drawRoundRect(bounds, radius, radius, paint);
 
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(Math.max(1f, density));
-        paint.setColor(palette.material() || palette.flat() ? palette.keyStroke : (palette.dark ? 0x33F2ECDF : 0x26161511));
+        paint.setColor(palette.fieldStroke());
         rect.set(bounds.left + 0.5f, bounds.top + 0.5f, bounds.right - 0.5f, bounds.bottom - 0.5f);
         canvas.drawRoundRect(rect, radius, radius, paint);
 
         // inner top shadow, like the paper fields of the prototype
-        paint.setColor(palette.material() || palette.flat() ? 0x00000000 : (palette.dark ? 0x33000000 : 0x0F161511));
+        paint.setColor(palette.fieldInnerShadow());
         paint.setStrokeWidth(density * 2f);
         canvas.drawLine(bounds.left + radius, bounds.top + density * 1.6f,
                 bounds.right - radius, bounds.top + density * 1.6f, paint);

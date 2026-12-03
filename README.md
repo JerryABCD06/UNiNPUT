@@ -3,7 +3,7 @@
 把 `Index (2).html`（新版即 `UNiNPUT.html`）里的「16 键 Unicode 码点输入法」移植成了一个**真正的 Android IME**：
 安装后可以在任何应用的输入框里唤出，敲 1–6 位十六进制码点，回车落字。
 
-当前版本 **2.5.2**：内置页面同款 Cascadia Mono；预览条可选紧凑/忠实；键区高度支持紧凑 / 标准 / 高 / 方形；编码区右对齐并自动补全前导零；外圈柔和阴影可开关；深色模式可跟随系统 / 浅色 / 深色；按压动画可跟随系统 / 开 / 关；设置页、键盘和图标使用新 U+ Logo；主题风格支持当前 / Material You / 平面 FLAT；Flat 使用内嵌 Abstract Geometric Typeface 与四档键高（仅键盘）；Material 主题使用 Material Icons 退格/回车；按键震动可开关，点按音效支持关 / 内置 AOSP 咚咚声 / 自定义音频；键盘和设置页应用下/左/右安全区。
+当前版本 **2.6.0**：内置页面同款 Cascadia Mono；预览条可选紧凑/忠实；键区高度支持紧凑 / 标准 / 高 / 方形；编码区右对齐并自动补全前导零；外圈柔和阴影可开关；深色模式可跟随系统 / 浅色 / 深色；按压动画可跟随系统 / 开 / 关；设置页、键盘和图标使用新 U+ Logo；主题风格支持当前 / Material You / 平面 FLAT；Flat 使用内嵌 Abstract Geometric Typeface 与四档键高（仅键盘）；Material 主题使用 Material Icons 退格/回车；按键震动可开关，点按音效支持关 / 内置 AOSP 咚咚声 / 自定义音频；键盘和设置页应用下/左/右安全区。
 
 **文档**：[使用手册](docs/usage.md) · [架构说明](docs/architecture.md) ·
 [构建与移植](docs/build-and-port.md) · [设计对照](docs/design-notes.md) ·
@@ -48,6 +48,10 @@
 | --- | --- | --- | --- |
 | ![方形键盘](docs/screenshots/42-square-keyboard.png) | ![方形设置](docs/screenshots/43-square-settings.png) | ![安全区](docs/screenshots/41-safe-area-keyboard.png) | ![触感与音效](docs/screenshots/40-feedback-settings.png) |
 
+| Logo 边框 | 齿轮入口 | Current 音量条 | Material 音量条 | Flat 音量条 |
+| --- | --- | --- | --- | --- |
+| ![Logo 边框](docs/screenshots/44-logo-border.png) | ![齿轮入口](docs/screenshots/47-logo-gear.png) | ![Current 音量条](docs/screenshots/40-feedback-settings.png) | ![Material 音量条](docs/screenshots/45-slider-material.png) | ![Flat 音量条](docs/screenshots/46-slider-flat.png) |
+
 | 新应用图标（1.5.0） | 单色主题图标（1.5.0） |
 | --- | --- |
 | ![应用图标](docs/screenshots/30-app-icon.png) | ![单色图标](docs/screenshots/31-monochrome-icon.png) |
@@ -58,7 +62,7 @@
 - 16 个值、退格、回车 —— 原型 4×4 键区 + 右侧动作列；横屏自动改为 8×2 紧凑布局。
 - 深色预览条：`U+1F600` + **Android 实际渲染的字形**（含彩色 emoji），非法码点与不可见字符有独立状态。
 - 长按退格连删；空栏回车换行，或触发应用的搜索 / 发送 / 完成。
-- 仅 `android.permission.VIBRATE`（系统 IME 导航栏的小地球点击反馈所必需）；零第三方代码库、零网络；APK 约 426 KB（内置字体），可离线构建（不需要 Gradle）。
+- 仅 `android.permission.VIBRATE`（系统 IME 导航栏的小地球点击反馈所必需）；零第三方代码库、零网络；APK 约 454 KB（内置字体），可离线构建（不需要 Gradle）。
 - **1.3.0 可调外观**：页面同款 Cascadia Mono 500/700（OFL，设置页可看许可证）；预览条紧凑/忠实；键区高度紧凑/标准/高；预渲染柔和阴影可开关。
 - **1.3.2 编码补全**：编码区六格右对齐；合法码点补到 4 位（含不可见/控制符），补齐的 0 是暗色虚位；用户输入的 0 原样保留。
 - **1.3.3 不可见字符名称**：常用空格/控制符在右侧绿字区显示英文短名（SPACE、TAB、LF、ZWSP、BOM…）；自动字号/换行，表外继续点阵。
@@ -82,6 +86,11 @@
 - **2.5.0 AOSP 点按音**：内置 AOSP `KeypressStandard_120_48k.ogg` 作为「咚咚声」；音效选项为关 / 咚咚声 / 自定义，默认关。「咚咚声」不显示选文件按钮；Apache-2.0 许可与 NOTICE 随包提供。
 - **2.5.1 咚咚声修复**：自定义 APK 重打包时 OGG 被 Deflate 压缩，`SoundPool.load(context, resId)` 无法打开；现在构建阶段 `.ogg` 以 Stored 方式写入 APK，验证加载 status=0。自定义文件路径不受影响。
 - **2.5.2 小地球崩溃修复**：Android 16 系统 IME 导航栏点击小地球时会在本进程调用 `Vibrator.vibrate()`；补充 `android.permission.VIBRATE`，避免主线程 `SecurityException` 导致进程被杀、切换失败。
+- **2.6.0 设置入口与齿轮选项**：移除长按预览条切换输入法；点按预览左侧 Logo／齿轮打开设置页。新增「Logo / 齿轮」选项，齿轮按三套主题绘制。
+- **2.5.6 主题化音量条**：Current 使用凹槽 + 纸键帽拇指，Material 使用 tonal 胶囊 + 圆环拇指，Flat 使用细描边 + 方形酸绿拇指；音量仍统一作用于咚咚声和自定义。
+- **2.5.5 Logo 边框**：恢复键盘预览徽标与设置页 Logo 的圆角边框，只替换框内图标；APP 图标仍按源 SVG 全 viewport 映射。
+- **2.5.4 音量与全幅 Logo**：点按音效新增 0–100% 音量条，咚咚声与自定义共用；Logo 改为源 SVG 全幅映射，设置头图、预览徽标和 APP 图标不再二次裁切/加内边距。
+- **2.5.3 结构整理**：引入 `AppearanceConfig`/`InputSession`，拆出 `PreferenceKey`、`ImeStatusChecker`、`SoundFileImporter`、共享按压动画控制器；音频导入改为后台原子替换；许可弹窗列出全部资源；主题改用 Builder，UI 文案资源化；新增 56 项 JVM 检查和 APK 契约检查。
 - **1.2.0 键帽交互**：按压/抬起 80ms 几何 + 120ms 颜色，自动遵循系统“移除动画”；hover 抬升 1dp；圆点跟随键帽、按下放大 1.2×；内侧顶部高光/内阴影按圆角裁剪，设置页按钮同步。
 - **1.1.0 背景兜底**：窗口与 decor 都铺纸色，深色应用、3 键导航下键盘不再透出下方内容。
 
@@ -112,7 +121,7 @@ adb shell ime set dev.codepoint.ime/.CodepointImeService
 | `0–9 A–F` | 追加一位（最多 6 位；第 7 位会清空缓冲并闪橙框） | 同上 |
 | 回车 | 换行，或触发应用的搜索 / 发送 / 完成 | 校验并提交字符；非法码点清空并闪橙框 |
 | 退格 | 删除光标左侧字符（长按连续删除） | 删掉一位 |
-| 长按预览条 | 切换到下一个键盘（只剩一个键盘时打开系统选择器） | 同左 |
+| 点按预览左侧 Logo／齿轮 | 打开设置页 | 同左 |
 
 - 支持 `U+0000 — U+10FFFF`，拒绝代理区间 `D800–DFFF`
 - 不可见字符（空格、控制符、组合符、BOM…）在预览条里用点阵标出
@@ -128,7 +137,7 @@ adb shell ime set dev.codepoint.ime/.CodepointImeService
 | [docs/architecture.md](docs/architecture.md) | 架构：生命周期、状态机、类职责、线程模型、Insets、绘制、扩展点 |
 | [docs/build-and-port.md](docs/build-and-port.md) | 构建管线、签名升级、改配色/尺寸/键位、平板移植、故障排查 |
 | [docs/design-notes.md](docs/design-notes.md) | HTML 原型的逐项对照与取舍（含为什么删掉 CJK 字体切换） |
-| [docs/verification.md](docs/verification.md) | 53 项验证记录与截图索引 |
+| [docs/verification.md](docs/verification.md) | 61 项验证记录与截图索引 |
 | [brand/README.md](brand/README.md) | 新 Logo 源文件、色值与 Android 图标映射 |
 | [docs/layout-edge-audit.md](docs/layout-edge-audit.md) | 极端比例、系统字体 metrics 的边界审计与剩余风险 |
 | [docs/ui-audit.md](docs/ui-audit.md) | 原型 vs Android 的逐项 UI 对照、已知差异与修复批次 |
@@ -233,7 +242,7 @@ HeliBoard（Apache-2.0，FlorisBoard 的 Java 版分支）为基底更划算。
 
 ## 验证
 
-53 项验证（含代码路径测量、模拟器实测和真机崩溃日志），覆盖 BMP 字符、彩色 emoji、代理区间拒绝、六位上限、长按连删、横屏、
+61 项验证（含 56 项 JVM 检查、APK 契约检查和真机崩溃日志），覆盖 BMP 字符、彩色 emoji、代理区间拒绝、六位上限、长按连删、横屏、
 系统「设置」搜索框内的真实输入与搜索动作、深色应用 / 3 键导航背景验证，以及键帽动画、
 按压圆点相对位置、系统动画开关和设置页按钮的交互验证。详见 [docs/verification.md](docs/verification.md)，
 版本与路线图见 [docs/changelog.md](docs/changelog.md)。

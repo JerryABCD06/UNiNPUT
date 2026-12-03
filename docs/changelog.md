@@ -1,3 +1,39 @@
+## 2.6.0 — 2026-12-03
+
+- 移除长按预览条切换输入法；点按左侧 Logo／齿轮打开设置页。
+- 新增「Logo / 齿轮」选项，齿轮按 Current / Material You / Flat 主题分别绘制。
+- 预览条只在 Logo 区域响应点击。
+- `versionCode 32` / `versionName 2.6.0`；APK 约 454 KB。
+
+## 2.5.6 — 2026-12-03
+
+- 音量条改为自绘 `VolumeSlider`，按 Current / Material You / Flat 三套主题绘制。
+- Current 凹槽+纸键帽拇指；Material tonal 胶囊+圆环拇指；Flat 细描边+方形酸绿拇指。
+- 保留 0–100 持久化、实时百分比、键盘/无障碍操作，统一作用于咚咚声和自定义。
+- `versionCode 31` / `versionName 2.5.6`；APK 约 450 KB。
+
+## 2.5.5 — 2026-12-03
+
+- 保留设置页 Logo 与键盘预览徽标的圆角边框/描边，只替换框内图标。
+- APP 图标继续使用源 SVG 全 viewport；adaptive 系统 mask 除外。
+- `versionCode 30` / `versionName 2.5.5`；APK 约 450 KB。
+
+## 2.5.4 — 2026-11-30
+
+- 点按音效新增 0–100% 音量条；咚咚声与自定义统一走 `sound_volume`。
+- Logo 全幅替换：设置页 Logo、预览徽标、legacy/adaptive/monochrome 图标都使用源 SVG
+  完整 viewport，不额外加圆角裁切/内边距；adaptive 的系统 launcher mask 除外。
+- `versionCode 29` / `versionName 2.5.4`；APK 约 446 KB。
+
+## 2.5.3 — 2026-11-30
+
+- 结构整理：`AppearanceConfig`、`InputSession`/`InputState`、`PreferenceKey`、
+  `ImeStatusChecker`、`SoundFileImporter`、`PressFeedbackController`。
+- 自定义音频改为后台导入、临时文件校验、旧文件备份；许可弹窗列出全部资产。
+- `Theme.Palette` 改用 Builder，补齐缓存失效、字体安装重试、字符串资源化、
+  APK 契约检查；JVM 测试从 35 增至 56。
+- `versionCode 28` / `versionName 2.5.3`；APK 约 446 KB。
+
 ## 2.5.2 — 2026-11-26
 
 - **修复小地球切换导致输入法崩溃**：Android 16 系统 IME 导航栏点击小地球时，会在

@@ -96,8 +96,7 @@ public final class KeycapDrawable extends Drawable {
                 fill = palette.orange;
                 hoverFill = palette.primaryHover();
                 pressedFill = palette.primaryPressedBg();
-                stroke = palette.flat() ? palette.keyStroke
-                        : (palette.dark ? 0xFFFF6A45 : palette.ink);
+                stroke = palette.primaryStroke();
                 shadowColor = palette.orangeDeep;
                 content = palette.primaryText();
                 pressedContent = palette.primaryPressedText();

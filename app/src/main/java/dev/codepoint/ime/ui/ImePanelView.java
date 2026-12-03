@@ -1,6 +1,8 @@
 package dev.codepoint.ime.ui;
 
-import dev.codepoint.ime.Prefs;
+import dev.codepoint.ime.AppearanceConfig;
+import dev.codepoint.ime.R;
+import dev.codepoint.ime.core.InputState;
 
 import android.content.Context;
 import android.graphics.Typeface;
@@ -32,7 +34,7 @@ public final class ImePanelView extends FrameLayout {
 
         void onEnter();
 
-        void onSwitchKeyboard();
+        void onOpenSettings();
     }
 
     private static final int MAX_PANEL_WIDTH_DP = 620;
@@ -47,6 +49,7 @@ public final class ImePanelView extends FrameLayout {
     private final boolean softShadow;
     private final Theme.Palette palette;
     private final TapSound tapSound;
+    private final AppearanceConfig config;
 
     private int baseSidePadding;
     private int baseTopPadding;
@@ -58,23 +61,33 @@ public final class ImePanelView extends FrameLayout {
     private int panelWidthLimit;
 
     private final boolean compact;
+    private final int columns;
+    private final int rows;
+    private final int actionWidth;
+    private final int spacerWidth;
 
-    public ImePanelView(Context context, Callback callback) {
+    public ImePanelView(Context context, AppearanceConfig config, Theme.Palette palette,
+                        Callback callback) {
         super(context);
         this.callback = callback;
         this.density = getResources().getDisplayMetrics().density;
         this.compact = context.getResources().getConfiguration().orientation
                 == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+        this.columns = compact ? 8 : 4;
+        this.rows = compact ? 2 : 4;
+        this.actionWidth = dpi(compact ? 62f : 64f);
+        this.spacerWidth = dpi(compact ? 6f : 8f);
         this.panelWidthLimit = dpi(MAX_PANEL_WIDTH_DP);
-        this.previewMode = Prefs.previewMode(context);
-        this.heightMode = Prefs.heightMode(context);
-        this.softShadow = Prefs.softShadow(context);
-        this.palette = Theme.palette(context);
-        this.tapSound = new TapSound(context);
+        this.previewMode = config.previewMode;
+        this.heightMode = config.heightMode;
+        this.softShadow = config.softShadow;
+        this.palette = palette;
+        this.config = config;
+        this.tapSound = new TapSound(context, config);
 
         setClipChildren(false);
         setClipToPadding(false);
-        setBackground(new PaperBackdropDrawable(density, Theme.palette(context)));
+        setBackground(new PaperBackdropDrawable(density, palette));
 
         column = new LinearLayout(context);
         column.setOrientation(LinearLayout.VERTICAL);
@@ -93,23 +106,21 @@ public final class ImePanelView extends FrameLayout {
         baseBottomPadding = dpi(compact ? 5f : 8f);
         column.setPadding(baseSidePadding, baseTopPadding, baseSidePadding, baseBottomPadding);
 
-        preview = new PreviewStripView(context);
+        preview = new PreviewStripView(context, previewMode, palette, config.logoAsGear);
         preview.setMode(previewMode);
         preview.setElevation(dp(palette.material() || palette.flat() ? 0f : 6f));
+        preview.setFocusable(true);
         preview.setClickable(true);
-        preview.setLongClickable(true);
-        preview.setOnLongClickListener(new View.OnLongClickListener() {
-            @Override
-            public boolean onLongClick(View view) {
-                view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
-                if (callback != null) {
-                    callback.onSwitchKeyboard();
-                }
-                return true;
+        preview.setOnLogoClickListener(() -> {
+            if (config.haptic) {
+                preview.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
+            }
+            if (callback != null) {
+                callback.onOpenSettings();
             }
         });
-        final boolean faithful = previewMode == Prefs.PREVIEW_FAITHFUL;
-        final float previewRadius = faithful ? 20f : 18f;
+        final boolean faithful = previewMode == AppearanceConfig.PREVIEW_FAITHFUL;
+        final float previewRadius = palette.previewRadiusDp(faithful);
         preview.setOutlineProvider(new ViewOutlineProvider() {
             @Override
             public void getOutline(View view, android.graphics.Outline outline) {
@@ -137,12 +148,10 @@ public final class ImePanelView extends FrameLayout {
     }
 
     private View buildPad(Context context) {
-        final int columns = compact ? 8 : 4;
-        final int rows = compact ? 2 : 4;
         final int rowHeight = rowHeightPx();
         final int gap = rowGapPx();
         final int halfGap = Math.round(gap / 2f);
-        final float labelScale = Prefs.heightScale(heightMode);
+        final float labelScale = AppearanceConfig.heightScale(heightMode);
 
         LinearLayout keyboardRow = new LinearLayout(context);
         keyboardRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -162,7 +171,8 @@ public final class ImePanelView extends FrameLayout {
             line.setOrientation(LinearLayout.HORIZONTAL);
             line.setClipChildren(false);
             for (int col = 0; col < columns; col++) {
-                KeyView key = new KeyView(context, KeyView.TYPE_DIGIT, labels[index], keyListener);
+                KeyView key = new KeyView(context, KeyView.TYPE_DIGIT, labels[index],
+                        config, palette, keyListener);
                 if (palette.flat()) {
                     // The AGT file is the only typeface used by Flat key labels.
                     // Keep its optical size fixed across the three key heights.
@@ -173,7 +183,7 @@ public final class ImePanelView extends FrameLayout {
                 }
                 key.setSoftShadowEnabled(softShadow);
                 key.setTapSound(tapSound);
-                key.setContentDescription("输入 " + labels[index]);
+                key.setContentDescription(getContext().getString(R.string.key_input, labels[index]));
                 LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, LayoutParams.MATCH_PARENT, 1f);
                 params.setMargins(halfGap, halfGap, halfGap, halfGap);
                 line.addView(key, params);
@@ -189,62 +199,62 @@ public final class ImePanelView extends FrameLayout {
 
         View spacer = new View(context);
         LinearLayout.LayoutParams spacerParams = new LinearLayout.LayoutParams(
-                dpi(compact ? 6f : 8f), 1);
+                spacerWidth, 1);
         keyboardRow.addView(spacer, spacerParams);
 
         LinearLayout actions = new LinearLayout(context);
         actions.setOrientation(LinearLayout.VERTICAL);
         actions.setClipChildren(false);
 
-        KeyView backspace = new KeyView(context, KeyView.TYPE_BACKSPACE, null, keyListener);
+        KeyView backspace = new KeyView(context, KeyView.TYPE_BACKSPACE, null,
+                config, palette, keyListener);
         backspace.setSoftShadowEnabled(softShadow);
         backspace.setTapSound(tapSound);
-        backspace.setContentDescription("退格");
+        backspace.setContentDescription(getContext().getString(R.string.key_backspace));
         LinearLayout.LayoutParams backParams = new LinearLayout.LayoutParams(
                 LayoutParams.MATCH_PARENT, 0, 1f);
         backParams.setMargins(halfGap, halfGap, halfGap, halfGap);
         actions.addView(backspace, backParams);
 
-        KeyView enter = new KeyView(context, KeyView.TYPE_ENTER, null, keyListener);
+        KeyView enter = new KeyView(context, KeyView.TYPE_ENTER, null,
+                config, palette, keyListener);
         enter.setSoftShadowEnabled(softShadow);
         enter.setTapSound(tapSound);
-        enter.setContentDescription("回车");
+        enter.setContentDescription(getContext().getString(R.string.key_enter));
         LinearLayout.LayoutParams enterParams = new LinearLayout.LayoutParams(
                 LayoutParams.MATCH_PARENT, 0, 1f);
         enterParams.setMargins(halfGap, halfGap, halfGap, halfGap);
         actions.addView(enter, enterParams);
 
         keyboardRow.addView(actions, new LinearLayout.LayoutParams(
-                dpi(compact ? 62f : 64f), LayoutParams.MATCH_PARENT));
+                actionWidth, LayoutParams.MATCH_PARENT));
 
         return keyboardRow;
     }
 
     private int rowHeightPx() {
         final float base = compact ? 44f : (palette.material() ? 48f : 45f);
-        return Math.round(dpi(base) * Prefs.heightScale(heightMode));
+        return Math.round(dpi(base) * AppearanceConfig.heightScale(heightMode));
     }
 
     private int rowGapPx() {
         final float base = compact ? 5f : (palette.material() ? 4f : 6f);
         return Math.max(dpi(1f),
-                Math.round(dpi(base) * Prefs.heightScale(heightMode)));
+                Math.round(dpi(base) * AppearanceConfig.heightScale(heightMode)));
     }
 
     private int buildPadHeight() {
-        final int rows = compact ? 2 : 4;
         return rows * rowHeightPx() + (rows - 1) * rowGapPx() + rowGapPx();
     }
 
-    @Override
-    protected void onDetachedFromWindow() {
+    /** Release the SoundPool when the service replaces/destroys this panel. */
+    public void releaseSound() {
         tapSound.release();
-        super.onDetachedFromWindow();
     }
 
     private TextView buildFooter(Context context) {
         TextView footer = new TextView(context);
-        footer.setText("U+0000 \u2014 U+10FFFF  /  18 KEYS  /  6 DIGITS MAX");
+        footer.setText(R.string.keyboard_footer);
         footer.setTypeface(palette.labelTypeface());
         footer.setTextSize(TypedValue.COMPLEX_UNIT_PX, dp(7f));
         footer.setLetterSpacing(0.12f);
@@ -293,9 +303,9 @@ public final class ImePanelView extends FrameLayout {
         }
     }
 
-    /** Update the live preview with the current hex buffer. */
-    public void setDigits(String digits) {
-        preview.setDigits(digits);
+    /** Update the live preview from the single input-session snapshot. */
+    public void setInputState(InputState state) {
+        preview.setInputState(state);
     }
 
     /** Orange pulse when a buffer is discarded (invalid codepoint / 7th digit). */
@@ -336,20 +346,26 @@ public final class ImePanelView extends FrameLayout {
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-        final int width = MeasureSpec.getSize(widthMeasureSpec);
-        final int contentWidth = compact ? width : Math.min(width, panelWidthLimit);
+        final int widthSize = MeasureSpec.getSize(widthMeasureSpec);
+        final int widthMode = MeasureSpec.getMode(widthMeasureSpec);
+        final int contentWidth = compact ? widthSize : Math.min(widthSize, panelWidthLimit);
         final ViewGroup.LayoutParams padParams = pad.getLayoutParams();
         final int padWidth = Math.max(0, contentWidth
                 - column.getPaddingLeft() - column.getPaddingRight());
-        final int desiredPadHeight = heightMode == Prefs.HEIGHT_SQUARE
+        final int desiredPadHeight = heightMode == AppearanceConfig.HEIGHT_SQUARE
                 ? squarePadHeight(padWidth) : buildPadHeight();
         if (padParams.height != desiredPadHeight) {
             padParams.height = desiredPadHeight;
         }
         column.measure(MeasureSpec.makeMeasureSpec(contentWidth, MeasureSpec.EXACTLY),
                 MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
-        final int height = column.getMeasuredHeight();
-        setMeasuredDimension(width, height);
+        final int desiredHeight = column.getMeasuredHeight();
+        final int measuredWidth = widthMode == MeasureSpec.UNSPECIFIED
+                ? contentWidth : widthSize;
+        final int measuredHeight = MeasureSpec.getMode(heightMeasureSpec)
+                == MeasureSpec.UNSPECIFIED
+                ? desiredHeight : resolveSize(desiredHeight, heightMeasureSpec);
+        setMeasuredDimension(measuredWidth, measuredHeight);
     }
 
     /**
@@ -358,12 +374,8 @@ public final class ImePanelView extends FrameLayout {
      * layout; this only derives the row height from that same width.
      */
     private int squarePadHeight(int padWidth) {
-        final int actionWidth = dpi(compact ? 62f : 64f);
-        final int spacerWidth = dpi(compact ? 6f : 8f);
         final int gap = rowGapPx();
         final int halfGap = Math.round(gap / 2f);
-        final int columns = compact ? 8 : 4;
-        final int rows = compact ? 2 : 4;
         final int gridWidth = Math.max(0, padWidth - actionWidth - spacerWidth);
         // LinearLayout weight distribution subtracts horizontal margins first.
         final int keyViewWidth = Math.max(0,

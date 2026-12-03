@@ -114,9 +114,9 @@ pwsh -File codepoint-ime\tools\install.ps1
 缓冲最多 6 位。已经 6 位时再按数字键，会**清空**缓冲并闪橙框（与原型的「第 7 位重置」一致），
 而不是忽略按键。
 
-### 4.6 切换键盘
+### 4.6 打开设置
 
-- 长按预览条：切换到下一个已启用的键盘；如果只有本键盘，则打开系统键盘选择器。
+- 点按预览左侧 Logo／齿轮：打开设置页。长按切换输入法已移除。
 - 系统手势导航条上的键盘图标 / 地球图标也可以切换。
 - 设置页的 **02 切换键盘** 按钮同样打开系统选择器。
 
@@ -185,7 +185,7 @@ pwsh -File codepoint-ime\tools\install.ps1
 ### 4.15 主题风格（2.0.0）
 
 - 设置页 `THEME STYLE / 主题风格`：`当前 CURRENT`（默认）、`Material You`、`平面 FLAT`（2.1.0 起可选）。
-- Current footer 仅显示 `U+0000 — U+10FFFF / 18 KEYS / 6 DIGITS MAX`；`长按预览条切换键盘` 功能仍保留。
+- Current footer 仅显示 `U+0000 — U+10FFFF / 18 KEYS / 6 DIGITS MAX`；点按左侧 Logo／齿轮打开设置。
 - Material/Flat 没有 footer，也不再保留 footer 高度的空白；仅保留系统安全区与基础底部呼吸。
 - 当前主题保留原版纸/墨/酸绿视觉；Material You 使用 Material 3 tonal surfaces、动态主色、
   sans 字体、12dp 圆角键帽、无硬阴影，设置页保留原有元素布局。

@@ -16,10 +16,7 @@ public final class KeycapButton extends TextView {
     private final Theme.Palette palette;
     private final float liftPx;
 
-    private float pressTone;
-    private float hoverTone;
-    private Motion.Player pressAnimator;
-    private Motion.Player hoverAnimator;
+    private final PressFeedbackController feedback;
 
     public KeycapButton(Context context, boolean primary) {
         super(context);
@@ -32,6 +29,12 @@ public final class KeycapButton extends TextView {
         setBackground(cap);
         setClickable(true);
         setFocusable(true);
+        feedback = new PressFeedbackController(context, new PressFeedbackController.Host() {
+            @Override
+            public void onProgress(float pressTone, float hoverTone, float pressGeometry) {
+                applyProgress();
+            }
+        });
         applyProgress();
     }
 
@@ -39,9 +42,9 @@ public final class KeycapButton extends TextView {
     public boolean onTouchEvent(MotionEvent event) {
         final int action = event.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN) {
-            animatePress(1f);
+            feedback.animatePress(1f);
         } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
-            animatePress(0f);
+            feedback.animatePress(0f);
         }
         return super.onTouchEvent(event);
     }
@@ -51,57 +54,19 @@ public final class KeycapButton extends TextView {
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_HOVER_ENTER:
             case MotionEvent.ACTION_HOVER_MOVE:
-                animateHover(1f);
+                feedback.animateHover(1f);
                 return true;
             case MotionEvent.ACTION_HOVER_EXIT:
-                animateHover(0f);
+                feedback.animateHover(0f);
                 return true;
             default:
                 return super.onHoverEvent(event);
         }
     }
 
-    private void animatePress(float target) {
-        if (pressAnimator != null) {
-            pressAnimator.cancel();
-        }
-        if (!Motion.enabled(getContext())) {
-            pressTone = target;
-            applyProgress();
-            return;
-        }
-        pressAnimator = Motion.animate(getContext(), pressTone, target,
-                new Motion.Listener() {
-                    @Override
-                    public void onUpdate(float value) {
-                        pressTone = value;
-                        applyProgress();
-                    }
-                });
-        pressAnimator.start();
-    }
-
-    private void animateHover(float target) {
-        if (hoverAnimator != null) {
-            hoverAnimator.cancel();
-        }
-        if (!Motion.enabled(getContext())) {
-            hoverTone = target;
-            applyProgress();
-            return;
-        }
-        hoverAnimator = Motion.animate(getContext(), hoverTone, target,
-                new Motion.Listener() {
-                    @Override
-                    public void onUpdate(float value) {
-                        hoverTone = value;
-                        applyProgress();
-                    }
-                });
-        hoverAnimator.start();
-    }
-
     private void applyProgress() {
+        final float pressTone = feedback.pressTone();
+        final float hoverTone = feedback.hoverTone();
         final float pressGeometry = Motion.geometry(pressTone);
         cap.setPressGeometry(pressGeometry);
         cap.setPressTone(pressTone);
@@ -114,14 +79,7 @@ public final class KeycapButton extends TextView {
 
     @Override
     protected void onDetachedFromWindow() {
-        if (pressAnimator != null) {
-            pressAnimator.cancel();
-            pressAnimator = null;
-        }
-        if (hoverAnimator != null) {
-            hoverAnimator.cancel();
-            hoverAnimator = null;
-        }
+        feedback.cancel();
         super.onDetachedFromWindow();
     }
 }
