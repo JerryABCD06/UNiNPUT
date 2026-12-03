@@ -21,18 +21,26 @@ Source supplied by the project owner:
   the keyboard preview badge (`LogoView` / `PreviewStripView`). Both keep the
   established rounded frame + border and draw the new artwork at the drawable's
   exact bounds inside that frame; no extra inset is added.
-- `res/drawable/ic_launcher_foreground.xml` — the logo at full 226.77 viewport;
-  no scale/translate padding; the adaptive background is `ic_launcher_background`.
-- `res/drawable/ic_launcher_monochrome.xml` — U+ silhouette in one white color
-  at full viewport for Android 13+ themed icons.
-- `res/mipmap-anydpi/ic_launcher.xml` — legacy (pre-26) full-square tile; no
-  secondary rounded mask.
-- `res/mipmap-anydpi-v26/ic_launcher.xml` — adaptive background + full-bleed foreground.
+- `res/drawable/ic_launcher_foreground.xml` — adaptive foreground at 108×108dp
+  with the logo constrained to the **66×66dp safe zone** (the area guaranteed to
+  survive every OEM mask).
+- `res/drawable/ic_launcher_monochrome.xml` — white U+ silhouette, also inside
+  the 66×66dp safe zone, for Android 13+ themed icons.
+- `res/mipmap-anydpi/ic_launcher.xml` — legacy (pre-26) 108dp vector with the
+  logo at 96×96dp, leaving 6dp transparent padding (2.67dp at 48dp; within the
+  classic 0–3dp launcher-icon padding).
+- `res/mipmap-anydpi-v26/ic_launcher.xml` — adaptive background + 66dp foreground.
 - `res/mipmap-anydpi-v33/ic_launcher.xml` — adaptive icon + `<monochrome>`.
 
-The adaptive launcher still applies the system's icon mask on Android 8+; that
-mask is applied by the launcher, not by the app resources. The app itself no
-longer adds any crop or padding to this logo.
+Android's adaptive icon contract: both layers are 108×108dp, but only the inner
+66×66dp is guaranteed to remain visible; placing the full-bleed logo at 108dp
+makes it look oversized on launchers that honour the safe zone. The monochrome
+layer follows the same geometry, uses only white/alpha (no background), and
+keeps the artwork at least 48×48dp inside that safe zone. Themed launcher icons
+are an Android 13 (API 33) feature; Android 12 Monet affects app colors only. See
+[Adaptive icons](https://developer.android.com/develop/ui/compose/system/icon_design_adaptive)
+and the legacy [launcher icon guidance](https://android-developers.googleblog.com/2013/07/making-beautiful-android-app-icons.html).
+The app's own header/preview logo is independent of this and keeps its frame.
 
 The monochrome layer is referenced only from `mipmap-anydpi-v33`; on older
 versions Android ignores themed icons. The preview at

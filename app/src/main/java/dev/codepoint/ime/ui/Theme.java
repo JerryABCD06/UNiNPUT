@@ -12,10 +12,11 @@ import dev.codepoint.ime.Prefs;
 /**
  * Design tokens shared by the keyboard and the settings screen.
  *
- * Three visual systems are planned:
- *   CURRENT      - the original warm paper/ink look (default)
- *   MATERIAL_YOU - Google Material 3 / Material You IME styling
- *   FLAT         - reserved for the next design pass
+ * Four visual systems:
+ *   CURRENT         - warm paper/ink look, shown as 立体
+ *   MATERIAL_YOU    - fixed Material 3 blue baseline
+ *   MATERIAL_MONET  - full system Monet roles on Android 12+
+ *   FLAT            - Abstract Geometric Typeface + outline look
  *
  * Light/dark mode is orthogonal to the visual system. A palette carries both
  * the resolved colors and a small number of shape/typeface choices so custom
@@ -50,7 +51,7 @@ public final class Theme {
     public static final int SOFT_SHADOW_HOVER = 0x134B391F;
     public static final int SOFT_SHADOW_ENTER = 0x33C93615;
 
-    public enum Style { CURRENT, MATERIAL_YOU, FLAT }
+    public enum Style { CURRENT, MATERIAL_YOU, MATERIAL_MONET, FLAT }
 
     public static final class Palette {
         public final Style style;
@@ -155,7 +156,11 @@ public final class Theme {
         }
 
         public boolean material() {
-            return style == Style.MATERIAL_YOU;
+            return style == Style.MATERIAL_YOU || style == Style.MATERIAL_MONET;
+        }
+
+        public boolean monet() {
+            return style == Style.MATERIAL_MONET;
         }
 
         public boolean flat() {
@@ -480,6 +485,9 @@ public final class Theme {
         if (stored == Prefs.STYLE_FLAT) {
             return Style.FLAT;
         }
+        if (stored == Prefs.STYLE_MATERIAL_MONET) {
+            return Style.MATERIAL_MONET;
+        }
         return Style.CURRENT;
     }
 
@@ -500,13 +508,8 @@ public final class Theme {
         return resolvedMode(context) == Mode.DARK;
     }
 
-    private static volatile Palette materialLight;
-    private static volatile Palette materialDark;
-
-    /** Drop generated Material You palettes after a configuration/style change. */
-    public static synchronized void invalidateMaterialPalettes() {
-        materialLight = null;
-        materialDark = null;
+    /** Kept as a no-op so existing callers stay valid; Monet is resolved live. */
+    public static void invalidateMaterialPalettes() {
     }
 
     public static Palette palette(Context context) {
@@ -515,78 +518,92 @@ public final class Theme {
         if (style == Style.FLAT) {
             return dark ? Palette.FLAT_DARK : Palette.FLAT_LIGHT;
         }
-        if (style == Style.MATERIAL_YOU) {
-            Palette cached = dark ? materialDark : materialLight;
-            if (cached == null) {
-                synchronized (Theme.class) {
-                    cached = dark ? materialDark : materialLight;
-                    if (cached == null) {
-                        cached = materialPalette(context, dark);
-                        if (dark) {
-                            materialDark = cached;
-                        } else {
-                            materialLight = cached;
-                        }
-                    }
-                }
-            }
-            return cached;
+        if (style == Style.MATERIAL_YOU || style == Style.MATERIAL_MONET) {
+            return materialPalette(context, dark, style == Style.MATERIAL_MONET);
         }
         return dark ? Palette.DARK : Palette.LIGHT;
     }
 
-    private static Palette materialPalette(Context context, boolean dark) {
-        final int primary = dynamicAccent(context, dark);
-        final int onPrimary = contrastOn(primary);
-        final int primaryContainer = dynamicContainer(context, dark);
-        final int onContainer = contrastOn(primaryContainer);
+    private static Palette materialPalette(Context context, boolean dark, boolean monet) {
+        final int primary;
+        final int primaryContainer;
+        final int secondary;
+        final int tertiary;
+        final int surface;
+        final int surfaceLow;
+        final int surfaceHigh;
+        final int onSurface;
+        final int onSurfaceVariant;
+        final int outline;
+        final int outlineVariant;
+        if (monet) {
+            primary = monet(context, dark, android.R.color.system_accent1_600,
+                    android.R.color.system_accent1_200, 0xFF4B5D8B);
+            primaryContainer = monet(context, dark, android.R.color.system_accent1_100,
+                    android.R.color.system_accent1_700, 0xFFD9E2FF);
+            secondary = monet(context, dark, android.R.color.system_accent2_600,
+                    android.R.color.system_accent2_200, 0xFF535F70);
+            tertiary = monet(context, dark, android.R.color.system_accent3_600,
+                    android.R.color.system_accent3_200, 0xFF6A567F);
+            surface = monet(context, dark, android.R.color.system_neutral1_0,
+                    android.R.color.system_neutral1_900, 0xFFFEF7FF);
+            surfaceLow = monet(context, dark, android.R.color.system_neutral1_50,
+                    android.R.color.system_neutral1_800, 0xFFF7F2FA);
+            surfaceHigh = monet(context, dark, android.R.color.system_neutral1_100,
+                    android.R.color.system_neutral1_700, 0xFFECE6F0);
+            onSurface = monet(context, dark, android.R.color.system_neutral1_900,
+                    android.R.color.system_neutral1_100, 0xFF1D1B20);
+            onSurfaceVariant = monet(context, dark, android.R.color.system_neutral2_700,
+                    android.R.color.system_neutral2_300, 0xFF49454F);
+            outline = monet(context, dark, android.R.color.system_neutral2_500,
+                    android.R.color.system_neutral2_500, 0xFF79747E);
+            outlineVariant = monet(context, dark, android.R.color.system_neutral2_200,
+                    android.R.color.system_neutral2_700, 0xFFCAC4D0);
+        } else {
+            // Fixed Material 3 blue baseline; deliberately independent of the
+            // wallpaper so it remains the stable "Material You Blue" choice.
+            primary = dark ? 0xFFB3C6F9 : 0xFF4B5D8B;
+            primaryContainer = dark ? 0xFF33456A : 0xFFD9E2FF;
+            secondary = dark ? 0xFFBCC7DB : 0xFF535F70;
+            tertiary = dark ? 0xFFD5BDEC : 0xFF6A567F;
+            surface = dark ? 0xFF141218 : 0xFFFEF7FF;
+            surfaceLow = dark ? 0xFF1D1B20 : 0xFFF7F2FA;
+            surfaceHigh = dark ? 0xFF2B2930 : 0xFFECE6F0;
+            onSurface = dark ? 0xFFE6E0E9 : 0xFF1D1B20;
+            onSurfaceVariant = dark ? 0xFFCAC4D0 : 0xFF49454F;
+            outline = dark ? 0xFF938F99 : 0xFF79747E;
+            outlineVariant = dark ? 0xFF49454F : 0xFFCAC4D0;
+        }
 
-        final int surface = dark ? 0xFF141218 : 0xFFFEF7FF;
-        final int surfaceLow = dark ? 0xFF1D1B20 : 0xFFF7F2FA;
-        final int surfaceHigh = dark ? 0xFF2B2930 : 0xFFECE6F0;
-        final int onSurface = dark ? 0xFFE6E0E9 : 0xFF1D1B20;
-        final int onSurfaceVariant = dark ? 0xFFCAC4D0 : 0xFF49454F;
-        final int outline = dark ? 0xFF938F99 : 0xFF79747E;
-        final int outlineVariant = dark ? 0xFF49454F : 0xFFCAC4D0;
+        final int onPrimary = contrastOn(primary);
+        final int onContainer = contrastOn(primaryContainer);
+        final int shadow = withAlpha(onSurface, dark ? 0x33 : 0x14);
 
         return new Palette.Builder()
-                .style(Style.MATERIAL_YOU).dark(dark)
+                .style(monet ? Style.MATERIAL_MONET : Style.MATERIAL_YOU).dark(dark)
                 .ink(onSurface).inkSoft(onSurfaceVariant).paper(surface)
                 .paperDeep(surfaceLow).paperKey(surfaceHigh).muted(onSurfaceVariant)
-                .orange(primary).orangeDeep(primaryContainer).acid(primary)
-                .keyStroke(outlineVariant).keyShadow(0x14000000)
+                .orange(primary).orangeDeep(primaryContainer).acid(tertiary)
+                .keyStroke(outlineVariant).keyShadow(shadow)
                 .onInkLabel(onSurfaceVariant).onInkDivider(outlineVariant)
                 .onInkInset(withAlpha(outlineVariant, 0x66)).onInkSheen(0x00000000)
-                .softShadow(dark ? 0x33000000 : 0x14000000)
-                .softShadowHover(dark ? 0x40000000 : 0x1F000000)
+                .softShadow(shadow)
+                .softShadowHover(withAlpha(onSurface, dark ? 0x40 : 0x1F))
                 .softShadowEnter(withAlpha(primary, 0x33))
                 .container(primaryContainer).onContainer(onContainer).build();
     }
 
-    private static int dynamicAccent(Context context, boolean dark) {
+    /** Resolve one system Monet tone, or the pre-S fallback. */
+    private static int monet(Context context, boolean dark, int lightRes,
+                             int darkRes, int fallback) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             try {
-                int res = dark ? android.R.color.system_accent1_200
-                        : android.R.color.system_accent1_600;
-                return context.getColor(res);
+                return context.getColor(dark ? darkRes : lightRes);
             } catch (Throwable ignored) {
-                // fall through to the Material baseline below
+                // Fall through to the Material baseline.
             }
         }
-        return dark ? 0xFFD0BCFF : 0xFF6750A4;
-    }
-
-    private static int dynamicContainer(Context context, boolean dark) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            try {
-                int res = dark ? android.R.color.system_accent1_700
-                        : android.R.color.system_accent1_100;
-                return context.getColor(res);
-            } catch (Throwable ignored) {
-                // fall through
-            }
-        }
-        return dark ? 0xFF4F378B : 0xFFEADDFF;
+        return fallback;
     }
 
     private static int contrastOn(int color) {

@@ -3,8 +3,8 @@
 param(
   [string]$Apk = "",
   [string]$SdkRoot = "",
-  [int]$ExpectedVersionCode = 32,
-  [string]$ExpectedVersionName = "2.6.0"
+  [int]$ExpectedVersionCode = 39,
+  [string]$ExpectedVersionName = "2.8.0"
 )
 
 $ErrorActionPreference = "Stop"

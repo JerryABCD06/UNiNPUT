@@ -35,7 +35,7 @@ pwsh -File tools\install.ps1               # 安装 + 启用 + 选中 + 打开�
 
 | 文件 | 说明 |
 | --- | --- |
-| `dist/codepoint-ime.apk` | 最终签名 APK（约 454 KB，含字体） |
+| `dist/codepoint-ime.apk` | 最终签名 APK（约 462 KB，含字体） |
 | `build/` | 中间产物（res.zip、base.apk、classes.dex、aligned.apk、stage 目录），可随时删除 |
 | `keystore/codepoint-ime.jks` | 本地自签名密钥（首次构建自动生成） |
 
@@ -73,8 +73,8 @@ pwsh -File tools\install.ps1               # 安装 + 启用 + 选中 + 打开�
 `build.ps1` 顶部：
 
 ```powershell
-$VersionCode = 32
-$VersionName = "2.6.0"
+$VersionCode = 39
+$VersionName = "2.8.0"
 $MinSdk = 21
 $TargetSdk = 36
 ```

@@ -41,8 +41,8 @@ $Keystore    = Join-Path $ProjectRoot "keystore\codepoint-ime.jks"
 $KeystorePass = "codepoint"
 $KeyAlias    = "codepoint"
 
-$VersionCode = 32
-$VersionName = "2.6.0"
+$VersionCode = 39
+$VersionName = "2.8.0"
 $MinSdk = 21
 $TargetSdk = 36
 

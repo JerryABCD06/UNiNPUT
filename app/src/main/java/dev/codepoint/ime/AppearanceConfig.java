@@ -35,12 +35,13 @@ public final class AppearanceConfig {
     public final int soundVolume;
     public final String soundPath;
     public final boolean logoAsGear;
+    public final boolean repeatSound;
 
     private AppearanceConfig(int previewMode, int heightMode, boolean softShadow,
                              int themeMode, boolean dark, int pressAnimation,
                              int themeStyle, boolean haptic, int soundMode,
                              int soundVolume, String soundPath,
-                             boolean logoAsGear) {
+                             boolean logoAsGear, boolean repeatSound) {
         this.previewMode = previewMode;
         this.heightMode = heightMode;
         this.softShadow = softShadow;
@@ -53,6 +54,7 @@ public final class AppearanceConfig {
         this.soundVolume = soundVolume;
         this.soundPath = soundPath;
         this.logoAsGear = logoAsGear;
+        this.repeatSound = repeatSound;
     }
 
     public static AppearanceConfig load(Context context) {
@@ -68,7 +70,8 @@ public final class AppearanceConfig {
                 Prefs.soundMode(context),
                 Prefs.soundVolume(context),
                 Prefs.soundPath(context),
-                Prefs.logoAsGear(context));
+                Prefs.logoAsGear(context),
+                Prefs.repeatSound(context));
     }
 
     @Override
@@ -91,7 +94,8 @@ public final class AppearanceConfig {
                 && soundMode == that.soundMode
                 && soundVolume == that.soundVolume
                 && soundPath.equals(that.soundPath)
-                && logoAsGear == that.logoAsGear;
+                && logoAsGear == that.logoAsGear
+                && repeatSound == that.repeatSound;
     }
 
     @Override
@@ -108,6 +112,7 @@ public final class AppearanceConfig {
         result = 31 * result + soundVolume;
         result = 31 * result + soundPath.hashCode();
         result = 31 * result + (logoAsGear ? 1 : 0);
+        result = 31 * result + (repeatSound ? 1 : 0);
         return result;
     }
 }

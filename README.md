@@ -3,7 +3,7 @@
 把 `Index (2).html`（新版即 `UNiNPUT.html`）里的「16 键 Unicode 码点输入法」移植成了一个**真正的 Android IME**：
 安装后可以在任何应用的输入框里唤出，敲 1–6 位十六进制码点，回车落字。
 
-当前版本 **2.6.0**：内置页面同款 Cascadia Mono；预览条可选紧凑/忠实；键区高度支持紧凑 / 标准 / 高 / 方形；编码区右对齐并自动补全前导零；外圈柔和阴影可开关；深色模式可跟随系统 / 浅色 / 深色；按压动画可跟随系统 / 开 / 关；设置页、键盘和图标使用新 U+ Logo；主题风格支持当前 / Material You / 平面 FLAT；Flat 使用内嵌 Abstract Geometric Typeface 与四档键高（仅键盘）；Material 主题使用 Material Icons 退格/回车；按键震动可开关，点按音效支持关 / 内置 AOSP 咚咚声 / 自定义音频；键盘和设置页应用下/左/右安全区。
+当前版本 **2.8.0**：内置页面同款 Cascadia Mono；预览条可选紧凑/忠实；键区高度支持紧凑 / 标准 / 高 / 方形；编码区右对齐并自动补全前导零；外圈柔和阴影可开关；深色模式可跟随系统 / 浅色 / 深色；按压动画可跟随系统 / 开 / 关；设置页、键盘和图标使用新 U+ Logo；主题风格支持立体 / Material You 蓝 / Material 莫奈 / 平面 FLAT；Flat 使用内嵌 Abstract Geometric Typeface 与四档键高（仅键盘）；Material 主题使用 Material Icons 退格/回车；按键震动可开关，点按音效支持关 / 内置 AOSP 咚咚声 / 自定义音频；键盘和设置页应用下/左/右安全区。
 
 **文档**：[使用手册](docs/usage.md) · [架构说明](docs/architecture.md) ·
 [构建与移植](docs/build-and-port.md) · [设计对照](docs/design-notes.md) ·
@@ -48,9 +48,17 @@
 | --- | --- | --- | --- |
 | ![方形键盘](docs/screenshots/42-square-keyboard.png) | ![方形设置](docs/screenshots/43-square-settings.png) | ![安全区](docs/screenshots/41-safe-area-keyboard.png) | ![触感与音效](docs/screenshots/40-feedback-settings.png) |
 
-| Logo 边框 | 齿轮入口 | Current 音量条 | Material 音量条 | Flat 音量条 |
+| Logo 边框 | 齿轮入口 | 立体音量条 | Material 音量条 | Flat 音量条 |
 | --- | --- | --- | --- | --- |
-| ![Logo 边框](docs/screenshots/44-logo-border.png) | ![齿轮入口](docs/screenshots/47-logo-gear.png) | ![Current 音量条](docs/screenshots/40-feedback-settings.png) | ![Material 音量条](docs/screenshots/45-slider-material.png) | ![Flat 音量条](docs/screenshots/46-slider-flat.png) |
+| ![Logo 边框](docs/screenshots/44-logo-border.png) | ![齿轮入口](docs/screenshots/47-logo-gear.png) | ![立体音量条](docs/screenshots/40-feedback-settings.png) | ![Material 音量条](docs/screenshots/45-slider-material.png) | ![Flat 音量条](docs/screenshots/46-slider-flat.png) |
+
+| 立体退格 / 回车 |
+| --- |
+| ![立体动作图标](docs/screenshots/48-current-icons.png) |
+
+| 四套主题 | Material 莫奈 | 长按退格重复音效 | 桌面图标开关 |
+| --- | --- | --- | --- |
+| ![四套主题](docs/screenshots/49-theme-styles.png) | ![Material 莫奈](docs/screenshots/50-material-monet.png) | ![长按退格重复音效](docs/screenshots/51-repeat-sound.png) | ![桌面图标](docs/screenshots/52-hide-launcher.png) |
 
 | 新应用图标（1.5.0） | 单色主题图标（1.5.0） |
 | --- | --- |
@@ -62,7 +70,7 @@
 - 16 个值、退格、回车 —— 原型 4×4 键区 + 右侧动作列；横屏自动改为 8×2 紧凑布局。
 - 深色预览条：`U+1F600` + **Android 实际渲染的字形**（含彩色 emoji），非法码点与不可见字符有独立状态。
 - 长按退格连删；空栏回车换行，或触发应用的搜索 / 发送 / 完成。
-- 仅 `android.permission.VIBRATE`（系统 IME 导航栏的小地球点击反馈所必需）；零第三方代码库、零网络；APK 约 454 KB（内置字体），可离线构建（不需要 Gradle）。
+- 仅 `android.permission.VIBRATE`（系统 IME 导航栏的小地球点击反馈所必需）；零第三方代码库、零网络；APK 约 462 KB（内置字体），可离线构建（不需要 Gradle）。
 - **1.3.0 可调外观**：页面同款 Cascadia Mono 500/700（OFL，设置页可看许可证）；预览条紧凑/忠实；键区高度紧凑/标准/高；预渲染柔和阴影可开关。
 - **1.3.2 编码补全**：编码区六格右对齐；合法码点补到 4 位（含不可见/控制符），补齐的 0 是暗色虚位；用户输入的 0 原样保留。
 - **1.3.3 不可见字符名称**：常用空格/控制符在右侧绿字区显示英文短名（SPACE、TAB、LF、ZWSP、BOM…）；自动字号/换行，表外继续点阵。
@@ -86,6 +94,13 @@
 - **2.5.0 AOSP 点按音**：内置 AOSP `KeypressStandard_120_48k.ogg` 作为「咚咚声」；音效选项为关 / 咚咚声 / 自定义，默认关。「咚咚声」不显示选文件按钮；Apache-2.0 许可与 NOTICE 随包提供。
 - **2.5.1 咚咚声修复**：自定义 APK 重打包时 OGG 被 Deflate 压缩，`SoundPool.load(context, resId)` 无法打开；现在构建阶段 `.ogg` 以 Stored 方式写入 APK，验证加载 status=0。自定义文件路径不受影响。
 - **2.5.2 小地球崩溃修复**：Android 16 系统 IME 导航栏点击小地球时会在本进程调用 `Vibrator.vibrate()`；补充 `android.permission.VIBRATE`，避免主线程 `SecurityException` 导致进程被杀、切换失败。
+- **2.8.0 隐藏桌面图标**：新增 `DESKTOP ICON / 桌面图标` 开关；用 activity-alias 隐藏 Launcher 入口，不关闭 IME 或设置页；隐藏后仍可从键盘 Logo／齿轮进入设置。
+- **2.7.3 普通图标回归**：单色审计只调整 `ic_launcher_monochrome`；`ic_launcher_foreground` 已恢复审计前的尺寸与位置。
+- **2.7.2 长按退格重复音效**：选项更名为「长按退格重复音效」，并移到音量条下方。
+- **2.7.1 莫奈单色图标审计**：确认 Android 13+ `monochrome` 规范；adaptive/monochrome 内容控制在 66dp 安全区且不小于 48dp，修复此前 logo 实际高度偏小的问题。
+- **2.7.0 长按连发与双 Material**：新增「REPEAT SOUND / 长按连发」，长按退格时可按震动节拍重复播放音效；Material You 拆成固定的「Material You 蓝」和完整系统 Monet 的「Material 莫奈」；「当前」更名为「立体」。
+- **2.6.2 触控/图标/当前图标修正**：音量条拖动时禁止父容器拦截；App 图标按 Android 规范恢复 66dp adaptive 安全区与 legacy 内边距；立体退格/回车改用原型 SVG 的精确路径。
+- **2.6.1 音量条边缘**：滑块拇指按主题描边/圆环增加横向安全内缩，0% 与 100% 不再被水平裁切。
 - **2.6.0 设置入口与齿轮选项**：移除长按预览条切换输入法；点按预览左侧 Logo／齿轮打开设置页。新增「Logo / 齿轮」选项，齿轮按三套主题绘制。
 - **2.5.6 主题化音量条**：Current 使用凹槽 + 纸键帽拇指，Material 使用 tonal 胶囊 + 圆环拇指，Flat 使用细描边 + 方形酸绿拇指；音量仍统一作用于咚咚声和自定义。
 - **2.5.5 Logo 边框**：恢复键盘预览徽标与设置页 Logo 的圆角边框，只替换框内图标；APP 图标仍按源 SVG 全 viewport 映射。
@@ -137,7 +152,7 @@ adb shell ime set dev.codepoint.ime/.CodepointImeService
 | [docs/architecture.md](docs/architecture.md) | 架构：生命周期、状态机、类职责、线程模型、Insets、绘制、扩展点 |
 | [docs/build-and-port.md](docs/build-and-port.md) | 构建管线、签名升级、改配色/尺寸/键位、平板移植、故障排查 |
 | [docs/design-notes.md](docs/design-notes.md) | HTML 原型的逐项对照与取舍（含为什么删掉 CJK 字体切换） |
-| [docs/verification.md](docs/verification.md) | 61 项验证记录与截图索引 |
+| [docs/verification.md](docs/verification.md) | 72 项验证记录与截图索引 |
 | [brand/README.md](brand/README.md) | 新 Logo 源文件、色值与 Android 图标映射 |
 | [docs/layout-edge-audit.md](docs/layout-edge-audit.md) | 极端比例、系统字体 metrics 的边界审计与剩余风险 |
 | [docs/ui-audit.md](docs/ui-audit.md) | 原型 vs Android 的逐项 UI 对照、已知差异与修复批次 |
@@ -242,7 +257,7 @@ HeliBoard（Apache-2.0，FlorisBoard 的 Java 版分支）为基底更划算。
 
 ## 验证
 
-61 项验证（含 56 项 JVM 检查、APK 契约检查和真机崩溃日志），覆盖 BMP 字符、彩色 emoji、代理区间拒绝、六位上限、长按连删、横屏、
+72 项验证（含 56 项 JVM 检查、APK 契约检查和真机崩溃日志），覆盖 BMP 字符、彩色 emoji、代理区间拒绝、六位上限、长按连删、横屏、
 系统「设置」搜索框内的真实输入与搜索动作、深色应用 / 3 键导航背景验证，以及键帽动画、
 按压圆点相对位置、系统动画开关和设置页按钮的交互验证。详见 [docs/verification.md](docs/verification.md)，
 版本与路线图见 [docs/changelog.md](docs/changelog.md)。

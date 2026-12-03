@@ -10,12 +10,16 @@ import android.content.Context;
 enum PreferenceKey {
     THEME_STYLE(R.string.pref_theme_style_title,
             new int[]{R.string.pref_theme_style_current, R.string.pref_theme_style_material,
-                    R.string.pref_theme_style_flat},
-            new int[]{Prefs.STYLE_CURRENT, Prefs.STYLE_MATERIAL_YOU, Prefs.STYLE_FLAT}, true),
+                    R.string.pref_theme_style_monet, R.string.pref_theme_style_flat},
+            new int[]{Prefs.STYLE_CURRENT, Prefs.STYLE_MATERIAL_YOU,
+                    Prefs.STYLE_MATERIAL_MONET, Prefs.STYLE_FLAT}, true),
     THEME_MODE(R.string.pref_theme_mode_title,
             new int[]{R.string.pref_theme_system, R.string.pref_theme_light,
                     R.string.pref_theme_dark},
             new int[]{Prefs.THEME_SYSTEM, Prefs.THEME_LIGHT, Prefs.THEME_DARK}, true),
+    HIDE_LAUNCHER(R.string.pref_hide_launcher_title,
+            new int[]{R.string.pref_hide_launcher_show, R.string.pref_hide_launcher_hide},
+            new int[]{0, 1}, false),
     LOGO_GEAR(R.string.pref_logo_title,
             new int[]{R.string.pref_logo_mark, R.string.pref_logo_gear},
             new int[]{0, 1}, false),
@@ -36,6 +40,9 @@ enum PreferenceKey {
             new int[]{Prefs.MOTION_SYSTEM, Prefs.MOTION_ON, Prefs.MOTION_OFF}, false),
     HAPTIC(R.string.pref_haptic_title,
             new int[]{R.string.pref_haptic_off, R.string.pref_haptic_on},
+            new int[]{0, 1}, false),
+    REPEAT_SOUND(R.string.pref_repeat_sound_title,
+            new int[]{R.string.pref_repeat_sound_off, R.string.pref_repeat_sound_on},
             new int[]{0, 1}, false),
     SOUND(R.string.pref_sound_title,
             new int[]{R.string.pref_sound_off, R.string.pref_sound_dong,
@@ -60,6 +67,8 @@ enum PreferenceKey {
                 return Prefs.themeStyle(context);
             case THEME_MODE:
                 return Prefs.themeMode(context);
+            case HIDE_LAUNCHER:
+                return Prefs.hideLauncher(context) ? 1 : 0;
             case LOGO_GEAR:
                 return Prefs.logoAsGear(context) ? 1 : 0;
             case PREVIEW_MODE:
@@ -72,6 +81,8 @@ enum PreferenceKey {
                 return Prefs.pressAnimation(context);
             case HAPTIC:
                 return Prefs.hapticEnabled(context) ? 1 : 0;
+            case REPEAT_SOUND:
+                return Prefs.repeatSound(context) ? 1 : 0;
             case SOUND:
                 return Prefs.soundMode(context);
             default:
@@ -86,6 +97,9 @@ enum PreferenceKey {
                 break;
             case THEME_MODE:
                 Prefs.setThemeMode(context, value);
+                break;
+            case HIDE_LAUNCHER:
+                Prefs.setHideLauncher(context, value != 0);
                 break;
             case LOGO_GEAR:
                 Prefs.setLogoAsGear(context, value != 0);
@@ -104,6 +118,9 @@ enum PreferenceKey {
                 break;
             case HAPTIC:
                 Prefs.setHapticEnabled(context, value != 0);
+                break;
+            case REPEAT_SOUND:
+                Prefs.setRepeatSound(context, value != 0);
                 break;
             case SOUND:
                 Prefs.setSoundMode(context, value);

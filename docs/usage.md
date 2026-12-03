@@ -184,10 +184,10 @@ pwsh -File codepoint-ime\tools\install.ps1
 
 ### 4.15 主题风格（2.0.0）
 
-- 设置页 `THEME STYLE / 主题风格`：`当前 CURRENT`（默认）、`Material You`、`平面 FLAT`（2.1.0 起可选）。
-- Current footer 仅显示 `U+0000 — U+10FFFF / 18 KEYS / 6 DIGITS MAX`；点按左侧 Logo／齿轮打开设置。
+- 设置页 `THEME STYLE / 主题风格`：`立体`（默认）、`Material You 蓝`、`Material 莫奈`、`平面 FLAT`（2.1.0 起可选）。
+- 立体 footer 仅显示 `U+0000 — U+10FFFF / 18 KEYS / 6 DIGITS MAX`；点按左侧 Logo／齿轮打开设置。
 - Material/Flat 没有 footer，也不再保留 footer 高度的空白；仅保留系统安全区与基础底部呼吸。
-- 当前主题保留原版纸/墨/酸绿视觉；Material You 使用 Material 3 tonal surfaces、动态主色、
+- 立体保留原版纸/墨/酸绿视觉；Material You 蓝使用固定 Material 3 蓝色板；Material 莫奈使用完整 Monet 动态角色、
   sans 字体、12dp 圆角键帽、无硬阴影，设置页保留原有元素布局。
 - 主题风格与明暗模式独立；Material You 同样支持跟随系统/浅色/深色。
 - 切换风格后设置页立即重建，键盘在下一次呼出时使用新风格。
@@ -196,17 +196,17 @@ pwsh -File codepoint-ime\tools\install.ps1
 
 - Material You 主题下，退格使用 Material `backspace` filled 图标，回车使用
   `keyboard_return` filled 图标，尺寸 24dp，按当前内容色 tint。
-- 当前主题仍保留原版自绘描边图标，不受影响。
+- 立体仍保留原版自绘描边图标，不受影响。
 - 平面主题后续可沿用同一套 `KeyView` 图标分支。
 
 ### 4.17 平面 FLAT（2.1.0）
 
-- `THEME STYLE / 主题风格` 已可自由选择 `当前 / Material You / 平面 FLAT`。
+- `THEME STYLE / 主题风格` 已可自由选择 `立体 / Material You 蓝 / Material 莫奈 / 平面 FLAT`。
 - Flat 的键帽字形直接使用内嵌 **Abstract Geometric Typeface**（OTF）：0–9、A–F；只有键盘使用该字体，预览/设置页不变。
 - 浅色版：浅键帽 + 深字形；深色版：深键帽 + 浅字形；黄绿描边与珊瑚回车保持不变。
 - 键高沿用「紧凑 / 标准 / 高」，字形大小固定，只改变键帽高度；顶部预览条沿用现有内容。
 - 退格/回车保留原 Oparlth 轮廓，绘制尺寸 22dp，使线条粗细与 AGT 字体一致；不重新描形。
-- Material/Flat 不产生按下下沉、hover 上浮或内部凹陷阴影；Current 保留原交互。
+- Material/Flat 不产生按下下沉、hover 上浮或内部凹陷阴影；立体保留原交互。
 - 页面底色与卡片底色由主题补充：深色为近黑绿，浅色为暖米白。
 
 ### 4.18 按键震动（2.2.0）
@@ -214,6 +214,7 @@ pwsh -File codepoint-ime\tools\install.ps1
 - 设置页 `HAPTIC / 按键震动`：关 / 开，默认开。
 - 使用 `HapticFeedbackConstants.KEYBOARD_TAP`，遵循系统触感设置；长按退格重复时同样触发。
 - 关闭后不调用 `performHapticFeedback`，但自定义音效仍然独立。
+- `REPEAT SOUND / 长按退格重复音效`：关 / 开，默认关；开启后长按退格每次重复节拍同时播放点按音效，关闭时只保留震动。
 
 ### 4.19 点按音效（2.2.0）
 
@@ -242,7 +243,7 @@ pwsh -File codepoint-ime\tools\install.ps1
 - 不改变宽度算法（4×4 / 横屏 8×2、动作列、间距、安全区都不变），直接以实际 KeyView
   宽度作为可见 keycap 高度（横向 margin 在 View 外部，不重复扣减），使数字键可见边框
   的宽高相等。
-- Current 主题会把 3dp 硬阴影计入高度；Material/Flat 没有阴影偏移，直接按可见 body 计算。
+- 立体主题会把 3dp 硬阴影计入高度；Material/Flat 没有阴影偏移，直接按可见 body 计算。
 - 方形只影响键盘键区高度，预览条、设置页和字体不变。
 
 ## 5. 隐私与安全

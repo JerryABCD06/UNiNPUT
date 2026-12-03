@@ -2,7 +2,7 @@
 
 环境：Android Emulator · Android 17（API 37）· 1080×2400 · 420dpi ·
 `google_apis_playstore` x86_64 AVD · 手势导航与 3 键导航各测一轮 ·
-应用版本 **2.6.0**（versionCode 32，minSdk 21 / targetSdk 36）。
+应用版本 **2.8.0**（versionCode 39，minSdk 21 / targetSdk 36）。
 
 所有结论都来自真实的 `adb install` + `ime enable/set` + 点击/截图，不是单元测试的推断。
 验证用的模拟器在结束后已关闭，不随项目分发。
@@ -11,7 +11,7 @@
 
 | 项目 | 结果 |
 | --- | --- |
-| `tools\build.ps1`（aapt2 → javac → d8 → zip → zipalign → apksigner） | 通过，产物约 454 KB |
+| `tools\build.ps1`（aapt2 → javac → d8 → zip → zipalign → apksigner） | 通过，产物约 458 KB |
 | `apksigner verify --print-certs` | 签名通过，SHA-256 `a050ed68…`（与 1.0.0–1.1.0 同一密钥，可覆盖升级） |
 | `tools\test.ps1`（纯 JVM Unicode 规则） | **PASS 35 checks** |
 
@@ -19,7 +19,7 @@
 
 | # | 用例 | 结果 | 证据 |
 | --- | --- | --- | --- |
-| 1 | 覆盖安装 2.6.0、启用、选中 IME | 通过：`ime list` 可见，`default_input_method` 指向本应用 | — |
+| 1 | 覆盖安装 2.8.0、启用、选中 IME | 通过：`ime list` 可见，`default_input_method` 指向本应用 | — |
 | 2 | 键盘视图出现（模拟器带硬件键盘，覆盖 `onEvaluateInputViewShown`） | 通过 | `02-keyboard.png` |
 | 3 | 空状态：`U+` + 6 个占位点 + 幽灵 `U+` | 通过 | `02-keyboard.png` |
 | 4 | 输入 `4F60` 预览「你」 | 通过，serif acid 字形 | `03-preview-cjk.png` |
@@ -64,7 +64,7 @@
 | 43 | **音效单次触发**（2.2.1） | 通过：一次按下只触发一次 `TapSound.play()`；退格重复仅震动；`TapSound` 40ms 内合并重复播放请求，避免同一触摸多次出声 | — |
 | 44 | **操作安全区**（2.2.2） | 通过：键盘读取 systemBars、displayCutout、mandatorySystemGestures、systemOverlays、tappableElement 的左/右/下 inset；设置页读取上下左右安全区；不添加 vivo/iQOO 固定兜底，系统条隐藏时 padding 归零 | `41-safe-area-keyboard.png` |
 | 45 | **Abstract Geometric Typeface**（2.3.0） | 通过：OTF 嵌入 assets，仅 Flat 键盘 0–9/A–F 使用；Current/Material 字体与布局不变 | `37-flat-keyboard.png`、`39-flat-dark-keyboard.png` |
-| 46 | **非 Current 主题静止反馈**（2.3.0） | 通过：Material/Flat 的键盘与设置按钮无下沉、无 hover 位移、无按下内部凹陷阴影；Current 保留原下沉/上浮/内阴影 | — |
+| 46 | **非立体主题静止反馈**（2.3.0） | 通过：Material/Flat 的键盘与设置按钮无下沉、无 hover 位移、无按下内部凹陷阴影；立体保留原下沉/上浮/内阴影 | — |
 | 47 | **Flat 动作图标回退与线宽对齐**（2.3.1） | 通过：Flat 退格/回车恢复原 Oparlth 轮廓；仅绘制尺寸调整为 22dp，线条粗细与 AGT 一致；未改其他主题 | `37-flat-keyboard.png`、`39-flat-dark-keyboard.png` |
 | 48 | **方形键高**（2.4.0） | 通过：宽度算法不变；根据实际键宽反推行高，数字键可见边框宽高相等；Current 计入 3dp 硬阴影，Material/Flat 无偏移 | `42-square-keyboard.png`、`43-square-settings.png` |
 | 49 | **方形高度精确修正**（2.4.1） | 通过：KeyView 的 keycap 直接铺满 View，横向 margin 在 View 外；以实际 KeyView 宽度作为 body 高度，宽高误差仅取整像素 | `42-square-keyboard.png` |
@@ -80,6 +80,17 @@
 | 59 | **Logo 边框保留**（2.5.5） | 通过：设置页 Logo 与键盘预览徽标恢复原有圆角边框/裁切，框内改用新 SVG 图标；APP 图标仍为全 viewport | `44-logo-border.png`、键盘预览手测 |
 | 60 | **主题化音量条**（2.5.6） | 通过：Current 凹槽/纸键帽、Material tonal 胶囊/圆环、Flat 细描边/方形酸绿拇指；触摸、键盘、无障碍滚动动作与持久化正常 | `40-feedback-settings.png`、`45-slider-material.png`、`46-slider-flat.png` |
 | 61 | **设置入口与齿轮选项**（2.6.0） | 通过：长按切换键盘移除；短按 Logo 位启动 SettingsActivity；`Logo / 齿轮` 选项持久化，Current/Material/Flat 分别绘制纸键帽、圆形 tonal、描边方形齿轮 | `47-logo-gear.png` |
+| 62 | **音量条边缘裁切**（2.6.1） | 通过：按主题描边/圆环给拇指增加横向内缩；0% 与 100% 两端完整显示 | 模拟器 0%/100% 手测 |
+| 63 | **音量条断触**（2.6.2） | 通过：拖动期间 `requestDisallowInterceptTouchEvent(true)`，上下微动不再被 ScrollView 抢事件；UP/CANCEL 恢复 | 模拟器拖动 |
+| 64 | **Android 图标安全区**（2.6.2） | 通过：adaptive foreground/monochrome 限制在 66×66dp 安全区；legacy 108 画布内缩 6dp，符合 48dp 图标 0–3dp padding | `aapt2`/实机图标手测 |
+| 65 | **立体退格/回车**（2.6.2） | 通过：改用原型 24-unit SVG 精确路径与 1.9 stroke，30dp 绘制，不再用手写近似 Path | `48-current-icons.png` |
+| 66 | **长按连发音效**（2.7.0） | 通过：默认关；开启后 Repeat 回调按 55ms 节拍同时播放点按音效，关闭时只保留震动 | 设置页手测 |
+| 67 | **两套 Material You**（2.7.0） | 通过：Material You 蓝使用固定 M3 蓝色板；Material 莫奈从 `system_accent*`/`system_neutral*` 解析全部可见角色 | `49-theme-styles.png`、`50-material-monet.png` |
+| 68 | **主题改名**（2.7.0） | 通过：设置页和文档的「当前」统一为「立体」，内部 `Style.CURRENT` 保持兼容 | `49-theme-styles.png` |
+| 69 | **莫奈单色图标规范**（2.7.1） | 通过：`monochrome` 仅在 v33 提供；单色/透明背景，内容位于 66×66dp 安全区内且不小于 48×48dp；Android 12 只应用 UI Monet，不渲染 themed icon | `aapt2` 资源检查、路径边界计算 |
+| 70 | **重复音效标签与位置**（2.7.2） | 通过：标题改为「长按退格重复音效」，移到音量条下方、说明文字之前，标签单行完整显示 | `51-repeat-sound.png` |
+| 71 | **普通图标回归**（2.7.3） | 通过：`ic_launcher_foreground` 恢复 0.29106/20.995 审计前变换；单色层独立保持安全区 | `aapt2` 资源检查 |
+| 72 | **隐藏桌面图标**（2.8.0） | 通过：关闭 alias 后 `resolve-activity` 无 Launcher 入口；显式打开 SettingsActivity 仍正常，开启后 alias 恢复 | `dumpsys package`、`cmd package resolve-activity` |
 
 ## 截图
 

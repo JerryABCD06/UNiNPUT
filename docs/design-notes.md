@@ -102,6 +102,45 @@ Android 输入法和网页有一个根本区别：**IME 只负责产生文本，
 `HEX IME / UNICODE`，比原来的 `CODE POINT IME / UNICODE` 更贴近新版品牌。
 
 
+## 2.8.0：隐藏桌面图标
+
+- 新增 `LauncherAlias` activity-alias，所有 MAIN/LAUNCHER 只放在 alias 上。
+- 设置页 `DESKTOP ICON / 桌面图标` 用 `PackageManager` 开关 alias；不杀 IME、不禁用 SettingsActivity。
+- 隐藏后仍可从键盘左侧 Logo／齿轮进入设置，再恢复图标。
+
+## 2.7.3：普通图标回归
+
+- 2.7.1 的单色审计误改了 `ic_launcher_foreground`，导致普通图标变大。
+- 恢复 foreground 的 0.29106/20.995 变换；monochrome 仍保持 66dp 安全区缩放。
+
+## 2.7.2：重复音效标签与位置
+
+- 标题从「长按连发」改为「长按退格重复音效」。
+- 从 HAPTIC 下方移到音量条下方，选项与音量操作连在一起。
+
+## 2.7.1：莫奈单色图标审计
+
+- Android 13（API 33）才支持 themed app icon；Android 12 只有 UI Monet，不渲染 launcher monochrome。
+- `monochrome` 为 108dp 单色透明层，实际图形按 66×66dp 安全区缩放并保持 ≥48dp。
+- v33 `adaptive-icon` 才声明 `<monochrome>`，v26 不声明。
+
+## 2.7.0：长按连发、双 Material、立体改名
+
+- 长按退格新增「REPEAT SOUND / 长按连发」；开启后每次 Repeat 同时播放音效，节拍与震动一致。
+- Material You 拆分：Material You 蓝固定 M3 蓝色板；Material 莫奈读取系统 accent1/2/3 与 neutral1/2 全角色。
+- 「当前」主题更名为「立体」，内部 `Style.CURRENT` 保持兼容。
+
+## 2.6.2：触控、图标安全区、立体动作图标
+
+- 音量拖动禁用父容器拦截，消除上下微动导致的断触。
+- App 图标回到 Android 规范：adaptive/monochrome 66×66dp 安全区，legacy 108 画布 6dp 内缩。
+- Current 退格/回车改用原型 SVG 精确路径与 1.9 stroke，不再用手写近似 Path。
+
+## 2.6.1：音量条边缘修正
+
+- 拇指在 0%/100% 时会因描边/圆环超出 View 边界而被横向裁切。
+- 给绘制和触摸映射同时加入按主题计算的 edge inset；Current/Material/Flat 两端完整。
+
 ## 2.6.0：设置入口与齿轮
 
 - 移除长按预览条切换输入法；短按左侧 Logo 打开设置页。

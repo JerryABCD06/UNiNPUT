@@ -1,3 +1,50 @@
+## 2.8.0 — 2026-12-04
+
+- 新增 `DESKTOP ICON / 桌面图标` 开关，可隐藏 Launcher 图标。
+- 使用独立 `LauncherAlias` activity-alias，不关闭 IME、不禁用设置页。
+- 隐藏后可从键盘左侧 Logo／齿轮重新进入设置并恢复图标。
+- `versionCode 39` / `versionName 2.8.0`；APK 约 462 KB。
+
+## 2.7.3 — 2026-12-04
+
+- 修复单色图标审计误改普通 adaptive foreground 的问题。
+- `ic_launcher_foreground` 恢复审计前尺寸；monochrome 保持自己的安全区缩放。
+- `versionCode 38` / `versionName 2.7.3`；APK 约 458 KB。
+
+## 2.7.2 — 2026-12-04
+
+- 「长按连发」更名为「长按退格重复音效」。
+- 选项移到音量条下方，与音量设置放在一起。
+- `versionCode 37` / `versionName 2.7.2`；APK 约 458 KB。
+
+## 2.7.1 — 2026-12-03
+
+- 审计 Android 13+ themed icon 的 `monochrome` 层：108dp、66dp 安全区、单色透明、≥48dp。
+- 修复单色/adaptive 图形实际高度偏小：按实际图形 66×66 安全区重新缩放并居中。
+- 明确 Android 12 只支持 UI Monet，themed launcher icon 从 Android 13 才有。
+- `versionCode 36` / `versionName 2.7.1`；APK 约 458 KB。
+
+## 2.7.0 — 2026-12-03
+
+- 新增「REPEAT SOUND / 长按连发」开关：开启后长按退格的重复节拍同时播放音效。
+- Material You 拆分为固定的「Material You 蓝」与系统 Monet 的「Material 莫奈」。
+- Monet 从 `system_accent1/2/3`、`system_neutral1/2` 解析主色、容器、表面、文字、描边等全部可见角色。
+- 「当前」主题更名为「立体」，`Style.CURRENT` 保持兼容。
+- `versionCode 35` / `versionName 2.7.0`；APK 约 458 KB。
+
+## 2.6.2 — 2026-12-03
+
+- 音量条拖动期间禁止父容器拦截，上下微动不再断触。
+- App 图标恢复 Android 规范：adaptive/monochrome 66×66dp 安全区，legacy 108 画布内缩 6dp。
+- Current 退格/回车改用原型 SVG 精确路径与 1.9 stroke，30dp 绘制。
+- `versionCode 34` / `versionName 2.6.2`；APK 约 458 KB。
+
+## 2.6.1 — 2026-12-03
+
+- 修正音量条 0%/100% 时拇指描边/圆环被水平边缘裁切。
+- 绘制和触摸映射共用按主题计算的 edge inset。
+- `versionCode 33` / `versionName 2.6.1`；APK 约 454 KB。
+
 ## 2.6.0 — 2026-12-03
 
 - 移除长按预览条切换输入法；点按左侧 Logo／齿轮打开设置页。

@@ -32,6 +32,7 @@ public final class VolumeSlider extends View {
     private final RectF thumb = new RectF();
 
     private int progress = MAX;
+    private boolean dragging;
     private OnVolumeChangeListener listener;
 
     public VolumeSlider(Context context, Theme.Palette palette) {
@@ -87,8 +88,9 @@ public final class VolumeSlider extends View {
 
         final float thumbSize = dpi(palette.material() ? 22f : (palette.flat() ? 18f : 24f));
         final float halfThumb = thumbSize / 2f;
-        final float left = getPaddingLeft() + halfThumb;
-        final float right = width - getPaddingRight() - halfThumb;
+        final float edgeInset = thumbEdgeInset();
+        final float left = getPaddingLeft() + halfThumb + edgeInset;
+        final float right = width - getPaddingRight() - halfThumb - edgeInset;
         final float centerY = height / 2f;
         if (right <= left) {
             return;
@@ -179,14 +181,32 @@ public final class VolumeSlider extends View {
     public boolean onTouchEvent(MotionEvent event) {
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
-            case MotionEvent.ACTION_MOVE:
+                dragging = true;
+                if (getParent() != null) {
+                    getParent().requestDisallowInterceptTouchEvent(true);
+                }
                 setProgressFromX(event.getX(), true);
+                return true;
+            case MotionEvent.ACTION_MOVE:
+                if (dragging) {
+                    setProgressFromX(event.getX(), true);
+                }
                 return true;
             case MotionEvent.ACTION_UP:
-                setProgressFromX(event.getX(), true);
-                performClick();
+                if (dragging) {
+                    setProgressFromX(event.getX(), true);
+                    performClick();
+                }
+                dragging = false;
+                if (getParent() != null) {
+                    getParent().requestDisallowInterceptTouchEvent(false);
+                }
                 return true;
             case MotionEvent.ACTION_CANCEL:
+                dragging = false;
+                if (getParent() != null) {
+                    getParent().requestDisallowInterceptTouchEvent(false);
+                }
                 return true;
             default:
                 return super.onTouchEvent(event);
@@ -195,8 +215,9 @@ public final class VolumeSlider extends View {
 
     private void setProgressFromX(float x, boolean fromUser) {
         final float thumbSize = dpi(palette.material() ? 22f : (palette.flat() ? 18f : 24f));
-        final float left = getPaddingLeft() + thumbSize / 2f;
-        final float right = getWidth() - getPaddingRight() - thumbSize / 2f;
+        final float edgeInset = thumbEdgeInset();
+        final float left = getPaddingLeft() + thumbSize / 2f + edgeInset;
+        final float right = getWidth() - getPaddingRight() - thumbSize / 2f - edgeInset;
         if (right <= left) {
             return;
         }
@@ -238,6 +259,17 @@ public final class VolumeSlider extends View {
             return true;
         }
         return super.performAccessibilityAction(action, arguments);
+    }
+
+    /** Keep the thumb's stroke/shadow inside the View at 0% and 100%. */
+    private float thumbEdgeInset() {
+        if (palette.material()) {
+            return dp(1.5f);
+        }
+        if (palette.flat()) {
+            return dp(1.25f);
+        }
+        return dp(1.5f);
     }
 
     private int dpi(float value) {

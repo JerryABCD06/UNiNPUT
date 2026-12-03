@@ -70,11 +70,13 @@ public class SettingsActivity extends Activity {
     private final List<TextView> themeChoices = new ArrayList<>();
     private final List<TextView> previewChoices = new ArrayList<>();
     private final List<TextView> logoChoices = new ArrayList<>();
+    private final List<TextView> hideLauncherChoices = new ArrayList<>();
     private final List<TextView> heightChoices = new ArrayList<>();
     private final List<TextView> shadowChoices = new ArrayList<>();
     private final List<TextView> animationChoices = new ArrayList<>();
     private final List<TextView> styleChoices = new ArrayList<>();
     private final List<TextView> hapticChoices = new ArrayList<>();
+    private final List<TextView> repeatSoundChoices = new ArrayList<>();
     private final List<TextView> soundChoices = new ArrayList<>();
     private TextView soundFileButton;
     private TextView soundVolumeLabel;
@@ -86,6 +88,7 @@ public class SettingsActivity extends Activity {
         Theme.install(this);
         density = getResources().getDisplayMetrics().density;
         palette = Theme.palette(this);
+        LauncherIcon.apply(this, Prefs.hideLauncher(this));
 
         root = new FrameLayout(this);
         root.setBackground(new PaperBackdropDrawable(density, palette));
@@ -258,6 +261,12 @@ public class SettingsActivity extends Activity {
         addChoiceRow(card, PreferenceKey.THEME_STYLE, styleChoices);
         addChoiceRow(card, PreferenceKey.THEME_MODE, themeChoices);
         addChoiceRow(card, PreferenceKey.LOGO_GEAR, logoChoices);
+        addChoiceRow(card, PreferenceKey.HIDE_LAUNCHER, hideLauncherChoices);
+        TextView launcherNote = micro(getString(R.string.hide_launcher_note));
+        LinearLayout.LayoutParams launcherNoteParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        launcherNoteParams.topMargin = dpi(6f);
+        card.addView(launcherNote, launcherNoteParams);
         addChoiceRow(card, PreferenceKey.PREVIEW_MODE, previewChoices);
         addChoiceRow(card, PreferenceKey.KEY_HEIGHT, heightChoices);
         addChoiceRow(card, PreferenceKey.SOFT_SHADOW, shadowChoices);
@@ -265,6 +274,7 @@ public class SettingsActivity extends Activity {
         addChoiceRow(card, PreferenceKey.HAPTIC, hapticChoices);
         addChoiceRow(card, PreferenceKey.SOUND, soundChoices);
         buildVolumeRow(card);
+        addChoiceRow(card, PreferenceKey.REPEAT_SOUND, repeatSoundChoices);
 
         soundFileButton = button(getString(R.string.action_select_audio), false);
         LinearLayout.LayoutParams soundButtonParams = new LinearLayout.LayoutParams(
@@ -352,6 +362,10 @@ public class SettingsActivity extends Activity {
 
     private void applyChoice(PreferenceKey key, int value) {
         key.write(this, value);
+        if (key == PreferenceKey.HIDE_LAUNCHER) {
+            Toast.makeText(this, value != 0 ? R.string.toast_hide_icon : R.string.toast_show_icon,
+                    Toast.LENGTH_SHORT).show();
+        }
         if (key.recreate) {
             Theme.invalidateMaterialPalettes();
             recreate();
@@ -366,11 +380,13 @@ public class SettingsActivity extends Activity {
         markChoices(styleChoices, PreferenceKey.THEME_STYLE.read(this));
         markChoices(themeChoices, PreferenceKey.THEME_MODE.read(this));
         markChoices(logoChoices, PreferenceKey.LOGO_GEAR.read(this));
+        markChoices(hideLauncherChoices, PreferenceKey.HIDE_LAUNCHER.read(this));
         markChoices(previewChoices, PreferenceKey.PREVIEW_MODE.read(this));
         markChoices(heightChoices, PreferenceKey.KEY_HEIGHT.read(this));
         markChoices(shadowChoices, PreferenceKey.SOFT_SHADOW.read(this));
         markChoices(animationChoices, PreferenceKey.PRESS_ANIMATION.read(this));
         markChoices(hapticChoices, PreferenceKey.HAPTIC.read(this));
+        markChoices(repeatSoundChoices, PreferenceKey.REPEAT_SOUND.read(this));
         markChoices(soundChoices, PreferenceKey.SOUND.read(this));
         if (soundVolumeBar != null) {
             int volume = Prefs.soundVolume(this);

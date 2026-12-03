@@ -25,6 +25,8 @@ public final class Prefs {
     public static final String KEY_SOUND_PATH = "sound_path";
     public static final String KEY_SOUND_VOLUME = "sound_volume";
     public static final String KEY_LOGO_GEAR = "logo_gear";
+    public static final String KEY_REPEAT_SOUND = "repeat_sound";
+    public static final String KEY_HIDE_LAUNCHER = "hide_launcher";
 
     public static final int PREVIEW_COMPACT = 0;
     public static final int PREVIEW_FAITHFUL = 1;
@@ -44,10 +46,11 @@ public final class Prefs {
     public static final int MOTION_ON = 1;
     public static final int MOTION_OFF = 2;
 
-    /** Visual design system. Flat is reserved for the next design pass. */
+    /** Visual design system: 立体, Material You Blue, Material Monet, Flat. */
     public static final int STYLE_CURRENT = 0;
     public static final int STYLE_MATERIAL_YOU = 1;
     public static final int STYLE_FLAT = 2;
+    public static final int STYLE_MATERIAL_MONET = 3;
 
     /** Bundled AOSP key click, or a user-supplied audio file. */
     public static final int SOUND_OFF = 0;
@@ -158,6 +161,23 @@ public final class Prefs {
         get(context).edit().putBoolean(KEY_LOGO_GEAR, enabled).apply();
     }
 
+    public static boolean repeatSound(Context context) {
+        return get(context).getBoolean(KEY_REPEAT_SOUND, false);
+    }
+
+    public static void setRepeatSound(Context context, boolean enabled) {
+        get(context).edit().putBoolean(KEY_REPEAT_SOUND, enabled).apply();
+    }
+
+    public static boolean hideLauncher(Context context) {
+        return get(context).getBoolean(KEY_HIDE_LAUNCHER, false);
+    }
+
+    public static void setHideLauncher(Context context, boolean hidden) {
+        get(context).edit().putBoolean(KEY_HIDE_LAUNCHER, hidden).apply();
+        LauncherIcon.apply(context, hidden);
+    }
+
     public static String soundPath(Context context) {
         return get(context).getString(KEY_SOUND_PATH, "");
     }
@@ -174,12 +194,12 @@ public final class Prefs {
 
     public static int themeStyle(Context context) {
         return clamp(get(context).getInt(KEY_THEME_STYLE, STYLE_CURRENT),
-                STYLE_CURRENT, STYLE_FLAT);
+                STYLE_CURRENT, STYLE_MATERIAL_MONET);
     }
 
     public static void setThemeStyle(Context context, int style) {
         get(context).edit().putInt(KEY_THEME_STYLE,
-                clamp(style, STYLE_CURRENT, STYLE_FLAT)).apply();
+                clamp(style, STYLE_CURRENT, STYLE_MATERIAL_MONET)).apply();
     }
 
     private static int clamp(int value, int min, int max) {

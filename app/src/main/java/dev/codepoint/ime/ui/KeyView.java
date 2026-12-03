@@ -56,6 +56,8 @@ public final class KeyView extends View {
     private final Drawable materialEnter;
     private final Drawable flatBackspace;
     private final Drawable flatEnter;
+    private final Drawable currentBackspace;
+    private final Drawable currentEnter;
     private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint iconPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path iconPath = new Path();
@@ -64,6 +66,7 @@ public final class KeyView extends View {
     private final int touchSlop;
     private final float liftPx;
     private final boolean hapticEnabled;
+    private final boolean repeatSound;
     private TapSound tapSound;
     private final PressFeedbackController pressFeedback;
 
@@ -89,9 +92,9 @@ public final class KeyView extends View {
                 return;
             }
             repeating = true;
-            // Repeat deletion keeps the haptic tick but must not retrigger the
-            // tap sound; a held key is still one physical press.
-            feedback(false);
+            // Repeat cadence follows the haptic repeat; whether each tick also
+            // plays the tap sound is user-configurable.
+            feedback(repeatSound);
             if (listener != null) {
                 listener.onRepeat(KeyView.this);
             }
@@ -108,6 +111,7 @@ public final class KeyView extends View {
         this.touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
         this.liftPx = Theme.dp(context, 1f);
         this.hapticEnabled = config.haptic;
+        this.repeatSound = config.repeatSound;
 
         this.palette = palette;
         cap = type == TYPE_DIGIT ? KeycapDrawable.digit(density(), palette)
@@ -118,6 +122,8 @@ public final class KeyView extends View {
         materialEnter = context.getDrawable(R.drawable.ic_enter_material);
         flatBackspace = palette.flat() ? context.getDrawable(R.drawable.flat_backspace) : null;
         flatEnter = palette.flat() ? context.getDrawable(R.drawable.flat_enter) : null;
+        currentBackspace = palette.current() ? context.getDrawable(R.drawable.current_backspace) : null;
+        currentEnter = palette.current() ? context.getDrawable(R.drawable.current_enter) : null;
 
         textPaint.setTypeface(palette.flat() ? Theme.agt() : palette.keyTypeface());
         textPaint.setTextAlign(Paint.Align.CENTER);
@@ -227,6 +233,8 @@ public final class KeyView extends View {
                 drawFlatActionIcon(canvas, flatBackspace, centerY, bodyHeight, contentColor);
             } else if (palette.material() && materialBackspace != null) {
                 drawMaterialIcon(canvas, materialBackspace, centerY, bodyHeight, contentColor);
+            } else if (currentBackspace != null) {
+                drawCurrentIcon(canvas, currentBackspace, centerY, bodyHeight, contentColor);
             } else {
                 drawIcon(canvas, buildBackspacePath(), centerY, bodyHeight);
             }
@@ -235,6 +243,8 @@ public final class KeyView extends View {
                 drawFlatActionIcon(canvas, flatEnter, centerY, bodyHeight, contentColor);
             } else if (palette.material() && materialEnter != null) {
                 drawMaterialIcon(canvas, materialEnter, centerY, bodyHeight, contentColor);
+            } else if (currentEnter != null) {
+                drawCurrentIcon(canvas, currentEnter, centerY, bodyHeight, contentColor);
             } else {
                 drawIcon(canvas, buildEnterPath(), centerY, bodyHeight);
             }
@@ -264,6 +274,25 @@ public final class KeyView extends View {
     private void drawMaterialIcon(Canvas canvas, Drawable icon, float centerY,
                                   float bodyHeight, int contentColor) {
         float size = Theme.dp(getContext(), 24f);
+        final float maxSize = Math.max(1f, Math.min(
+                getWidth() - Theme.dp(getContext(), 4f),
+                bodyHeight - Theme.dp(getContext(), 4f)));
+        size = Math.min(size, maxSize);
+        final float left = getWidth() / 2f - size / 2f;
+        final float top = centerY - size / 2f;
+        icon.setTint(contentColor);
+        icon.setBounds((int) left, (int) top, (int) (left + size), (int) (top + size));
+        icon.draw(canvas);
+    }
+
+    /**
+     * Current uses the prototype's exact 24-unit SVG paths at the CSS 30px
+     * size. The vector's 1.9 stroke is scaled by the drawable, not re-stroked
+     * with a hand-approximated path.
+     */
+    private void drawCurrentIcon(Canvas canvas, Drawable icon, float centerY,
+                                 float bodyHeight, int contentColor) {
+        float size = Theme.dp(getContext(), 30f);
         final float maxSize = Math.max(1f, Math.min(
                 getWidth() - Theme.dp(getContext(), 4f),
                 bodyHeight - Theme.dp(getContext(), 4f)));
