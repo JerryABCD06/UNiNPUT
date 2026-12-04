@@ -6,6 +6,11 @@
 > input. It types literally any character, and obscure glyphs are exactly as fast
 > as the boring, everyday ones.
 
+> **Tired of Big Tech harvesting your keystrokes?** This IME returns to the most
+> primitive form of mechanical input: you talk to your phone in a language it
+> actually understands, with zero candidate matching and no network connection at
+> all. The ultimate solution for privacy addicts.
+
 A real Android input method for Unicode code points: type 1–6 hex digits, see the
 character Android will render, and commit it with Enter. No candidates, no
 suggestions, no network.
