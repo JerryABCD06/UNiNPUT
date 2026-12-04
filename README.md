@@ -2,6 +2,10 @@
 
 # UNiNPUT · Android IME
 
+> **Theoretically the strongest IME on Earth™.** Genuine zero-candidate-collision
+> input. It types literally any character, and obscure glyphs are exactly as fast
+> as the boring, everyday ones.
+
 A real Android input method for Unicode code points: type 1–6 hex digits, see the
 character Android will render, and commit it with Enter. No candidates, no
 suggestions, no network.
