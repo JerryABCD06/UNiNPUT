@@ -2,7 +2,7 @@
 
 环境：Android Emulator · Android 17（API 37）· 1080×2400 · 420dpi ·
 `google_apis_playstore` x86_64 AVD · 手势导航与 3 键导航各测一轮 ·
-应用版本 **2.8.0**（versionCode 39，minSdk 21 / targetSdk 36）。
+应用版本 **1.0.0**（versionCode 1，minSdk 21 / targetSdk 36）。
 
 所有结论都来自真实的 `adb install` + `ime enable/set` + 点击/截图，不是单元测试的推断。
 验证用的模拟器在结束后已关闭，不随项目分发。
@@ -12,14 +12,14 @@
 | 项目 | 结果 |
 | --- | --- |
 | `tools\build.ps1`（aapt2 → javac → d8 → zip → zipalign → apksigner） | 通过，产物约 458 KB |
-| `apksigner verify --print-certs` | 签名通过，SHA-256 `a050ed68…`（与 1.0.0–1.1.0 同一密钥，可覆盖升级） |
-| `tools\test.ps1`（纯 JVM Unicode 规则） | **PASS 35 checks** |
+| `apksigner verify --print-certs` | 签名通过，SHA-256 `1b4d538e…`（1.0.0 生产 release key） |
+| `tools\test.ps1`（纯 JVM Unicode 规则） | **PASS 56 checks** |
 
 ## 功能
 
 | # | 用例 | 结果 | 证据 |
 | --- | --- | --- | --- |
-| 1 | 覆盖安装 2.8.0、启用、选中 IME | 通过：`ime list` 可见，`default_input_method` 指向本应用 | — |
+| 1 | 覆盖安装 1.0.0、启用、选中 IME | 通过：`ime list` 可见，`default_input_method` 指向本应用 | — |
 | 2 | 键盘视图出现（模拟器带硬件键盘，覆盖 `onEvaluateInputViewShown`） | 通过 | `02-keyboard.png` |
 | 3 | 空状态：`U+` + 6 个占位点 + 幽灵 `U+` | 通过 | `02-keyboard.png` |
 | 4 | 输入 `4F60` 预览「你」 | 通过，serif acid 字形 | `03-preview-cjk.png` |
@@ -91,6 +91,16 @@
 | 70 | **重复音效标签与位置**（2.7.2） | 通过：标题改为「长按退格重复音效」，移到音量条下方、说明文字之前，标签单行完整显示 | `51-repeat-sound.png` |
 | 71 | **普通图标回归**（2.7.3） | 通过：`ic_launcher_foreground` 恢复 0.29106/20.995 审计前变换；单色层独立保持安全区 | `aapt2` 资源检查 |
 | 72 | **隐藏桌面图标**（2.8.0） | 通过：关闭 alias 后 `resolve-activity` 无 Launcher 入口；显式打开 SettingsActivity 仍正常，开启后 alias 恢复 | `dumpsys package`、`cmd package resolve-activity` |
+| 73 | **莫奈取色优化**（2.8.1） | 通过：选中/按压态改为 secondaryContainer；表面容器按 neutral 相邻色阶混色，浅色卡片和键帽不再跳灰 | `50-material-monet.png` |
+| 74 | **深色选项描边**（2.8.2） | 通过：深色 Material 选项按钮改用 outline 角色，未选中按钮边框与卡片背景对比明显 | `54-dark-options.png` |
+| 75 | **中英文与语言列表**（2.9.0） | 通过：`values-en`/`values-zh-rCN` 键集完整；应用语言切 en/zh-CN 后界面切换；`localeConfig` 含 en、zh-CN | `55-english.png`、`56-chinese.png` |
+| 76 | **响应式按钮布局**（2.9.1） | 通过：按文本自然宽度选择列数；顶部两操作按钮不裁切，选项行等高，长标签自动下移 | `58-responsive-en.png`、`59-responsive-zh.png` |
+| 77 | **输入法本体本地化**（2.9.1） | 通过：预览 `CODE POINT`/`GLYPH`、底部范围栏、无障碍连接词均使用资源；英文 locale 下键盘本体为英文 | `60-ime-en.png` |
+| 78 | **输入法跟随应用语言**（2.9.2） | 通过：系统英文、应用 locale `zh-CN` 时，设置页和键盘预览/标签均为中文；`LocaleManager` 包装 service context | `61-ime-app-locale.png` |
+| 79 | **输入法语言热更新**（2.9.3） | 通过：`onStartInputView`/`onConfigurationChanged` 比较 locale tag，变化时 `replacePanel()` 重建，无需 force-stop | `61-ime-app-locale.png` |
+| 80 | **制作者页与开源许可**（2.10.0） | 通过：设置底部入口打开 About；作者/ MIT 显示；第三方许可大按钮打开完整许可对话框 | `62-credits.png`、`63-credits-footer.png`、`64-licenses.png` |
+| 81 | **高光贴合与页脚精简**（1.0.0） | 通过：深色高光同时裁到圆角路径内；设置页底部只显示 `v1.0.0` | 键盘手测 |
+| 82 | **1.0.0 发布构建** | 通过：`dev.oparlth.uninput`，versionCode 1，新 release key `CN=UNiNPUT`，APK 仅 VIBRATE，源码包不含 keystore | `apksigner verify`、`aapt2` |
 
 ## 截图
 
@@ -185,12 +195,12 @@
 
 ```powershell
 pwsh -File tools\build.ps1
-adb install -r dist\codepoint-ime.apk
-adb shell ime enable dev.codepoint.ime/.CodepointImeService
-adb shell ime set dev.codepoint.ime/.CodepointImeService
+adb install -r dist\uninput.apk
+adb shell ime enable dev.oparlth.uninput/.CodepointImeService
+adb shell ime set dev.oparlth.uninput/.CodepointImeService
 
 # 打开设置页 → 点「试打」框 → 敲 4F60 → 回车
-adb shell am start -n dev.codepoint.ime/.SettingsActivity
+adb shell am start -n dev.oparlth.uninput/.SettingsActivity
 adb shell uiautomator dump /sdcard/ui.xml
 adb shell cat /sdcard/ui.xml      # EditText 的 text 应为「你」
 ```

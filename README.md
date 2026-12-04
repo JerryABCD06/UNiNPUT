@@ -3,7 +3,7 @@
 把 `Index (2).html`（新版即 `UNiNPUT.html`）里的「16 键 Unicode 码点输入法」移植成了一个**真正的 Android IME**：
 安装后可以在任何应用的输入框里唤出，敲 1–6 位十六进制码点，回车落字。
 
-当前版本 **2.8.0**：内置页面同款 Cascadia Mono；预览条可选紧凑/忠实；键区高度支持紧凑 / 标准 / 高 / 方形；编码区右对齐并自动补全前导零；外圈柔和阴影可开关；深色模式可跟随系统 / 浅色 / 深色；按压动画可跟随系统 / 开 / 关；设置页、键盘和图标使用新 U+ Logo；主题风格支持立体 / Material You 蓝 / Material 莫奈 / 平面 FLAT；Flat 使用内嵌 Abstract Geometric Typeface 与四档键高（仅键盘）；Material 主题使用 Material Icons 退格/回车；按键震动可开关，点按音效支持关 / 内置 AOSP 咚咚声 / 自定义音频；键盘和设置页应用下/左/右安全区。
+当前版本 **1.0.0**：内置页面同款 Cascadia Mono；预览条可选紧凑/忠实；键区高度支持紧凑 / 标准 / 高 / 方形；编码区右对齐并自动补全前导零；外圈柔和阴影可开关；深色模式可跟随系统 / 浅色 / 深色；按压动画可跟随系统 / 开 / 关；设置页、键盘和图标使用新 U+ Logo；主题风格支持立体 / Material You 蓝 / Material 莫奈 / 平面 FLAT；Flat 使用内嵌 Abstract Geometric Typeface 与四档键高（仅键盘）；Material 主题使用 Material Icons 退格/回车；按键震动可开关，点按音效支持关 / 内置 AOSP 咚咚声 / 自定义音频；键盘和设置页应用下/左/右安全区。
 
 **文档**：[使用手册](docs/usage.md) · [架构说明](docs/architecture.md) ·
 [构建与移植](docs/build-and-port.md) · [设计对照](docs/design-notes.md) ·
@@ -56,9 +56,9 @@
 | --- |
 | ![立体动作图标](docs/screenshots/48-current-icons.png) |
 
-| 四套主题 | Material 莫奈 | 长按退格重复音效 | 桌面图标开关 |
-| --- | --- | --- | --- |
-| ![四套主题](docs/screenshots/49-theme-styles.png) | ![Material 莫奈](docs/screenshots/50-material-monet.png) | ![长按退格重复音效](docs/screenshots/51-repeat-sound.png) | ![桌面图标](docs/screenshots/52-hide-launcher.png) |
+| 四套主题 | Material 莫奈 | 长按退格重复音效 | 桌面图标开关 | English | 制作者页 |
+| --- | --- | --- | --- | --- | --- |
+| ![四套主题](docs/screenshots/49-theme-styles.png) | ![Material 莫奈](docs/screenshots/50-material-monet.png) | ![长按退格重复音效](docs/screenshots/51-repeat-sound.png) | ![桌面图标](docs/screenshots/52-hide-launcher.png) | ![English](docs/screenshots/55-english.png) | ![制作者页](docs/screenshots/62-credits.png) |
 
 | 新应用图标（1.5.0） | 单色主题图标（1.5.0） |
 | --- | --- |
@@ -70,7 +70,7 @@
 - 16 个值、退格、回车 —— 原型 4×4 键区 + 右侧动作列；横屏自动改为 8×2 紧凑布局。
 - 深色预览条：`U+1F600` + **Android 实际渲染的字形**（含彩色 emoji），非法码点与不可见字符有独立状态。
 - 长按退格连删；空栏回车换行，或触发应用的搜索 / 发送 / 完成。
-- 仅 `android.permission.VIBRATE`（系统 IME 导航栏的小地球点击反馈所必需）；零第三方代码库、零网络；APK 约 462 KB（内置字体），可离线构建（不需要 Gradle）。
+- 仅 `android.permission.VIBRATE`（系统 IME 导航栏的小地球点击反馈所必需）；零第三方代码库、零网络；APK 约 482 KB（内置字体），可离线构建（不需要 Gradle）。
 - **1.3.0 可调外观**：页面同款 Cascadia Mono 500/700（OFL，设置页可看许可证）；预览条紧凑/忠实；键区高度紧凑/标准/高；预渲染柔和阴影可开关。
 - **1.3.2 编码补全**：编码区六格右对齐；合法码点补到 4 位（含不可见/控制符），补齐的 0 是暗色虚位；用户输入的 0 原样保留。
 - **1.3.3 不可见字符名称**：常用空格/控制符在右侧绿字区显示英文短名（SPACE、TAB、LF、ZWSP、BOM…）；自动字号/换行，表外继续点阵。
@@ -94,6 +94,14 @@
 - **2.5.0 AOSP 点按音**：内置 AOSP `KeypressStandard_120_48k.ogg` 作为「咚咚声」；音效选项为关 / 咚咚声 / 自定义，默认关。「咚咚声」不显示选文件按钮；Apache-2.0 许可与 NOTICE 随包提供。
 - **2.5.1 咚咚声修复**：自定义 APK 重打包时 OGG 被 Deflate 压缩，`SoundPool.load(context, resId)` 无法打开；现在构建阶段 `.ogg` 以 Stored 方式写入 APK，验证加载 status=0。自定义文件路径不受影响。
 - **2.5.2 小地球崩溃修复**：Android 16 系统 IME 导航栏点击小地球时会在本进程调用 `Vibrator.vibrate()`；补充 `android.permission.VIBRATE`，避免主线程 `SecurityException` 导致进程被杀、切换失败。
+- **2.10.1 高光与页脚**：立体键帽上侧高光同时裁到圆角路径内，深色下不再在圆角处露出；设置页版本页脚只保留版本号。
+- **2.10.0 制作者页**：设置底部新增「制作者 / CREDITS」入口，打开独立 About 页；作者 Øparlth Κappa Psi、Wang Yunzheng；MIT；第三方开源许可改为 About 页内的大按钮。
+- **2.9.3 输入法语言热更新**：输入法重新显示或配置变化时检查 `LocaleManager`，发现应用 locale 变化就重建面板；不再需要强制停止服务。
+- **2.9.2 输入法跟随应用语言**：用 `LocaleManager.getApplicationLocales()` 包装 IME service/context，解决输入法只认系统语言的问题；系统 en、应用 zh-CN 时键盘本体显示中文。
+- **2.9.1 响应式设置与输入法本地化**：设置按钮按文本自然宽度自动 4/2/1 列重排，行内等高；输入法预览标签、底部范围栏和无障碍连接词全部走资源，英文下键盘本体也切换。
+- **2.9.0 中英文资源**：新增完整 `values-en` 与 `values-zh-rCN`；系统语言自动切换，应用详情页语言列表注册 English / 中文（中国）。中文采用“英文分区标签 + 中文主文案”，选项采用“中文 + 英文标签”；英文资源保持纯英文。
+- **2.8.2 深色描边**：Material 深色选项按钮改用 outline 角色，描边与卡片背景拉开对比。
+- **2.8.1 莫奈取色优化**：选中态/按压态改用 Material 3 的 secondaryContainer；neutral 表面按 M3 surface container 阶梯混色，减少整屏发蓝和卡片过灰。
 - **2.8.0 隐藏桌面图标**：新增 `DESKTOP ICON / 桌面图标` 开关；用 activity-alias 隐藏 Launcher 入口，不关闭 IME 或设置页；隐藏后仍可从键盘 Logo／齿轮进入设置。
 - **2.7.3 普通图标回归**：单色审计只调整 `ic_launcher_monochrome`；`ic_launcher_foreground` 已恢复审计前的尺寸与位置。
 - **2.7.2 长按退格重复音效**：选项更名为「长按退格重复音效」，并移到音量条下方。
@@ -119,9 +127,9 @@ pwsh -File tools\install.ps1
 或者手动：
 
 ```powershell
-adb install -r dist\codepoint-ime.apk
-adb shell ime enable dev.codepoint.ime/.CodepointImeService
-adb shell ime set dev.codepoint.ime/.CodepointImeService
+adb install -r dist\uninput.apk
+adb shell ime enable dev.oparlth.uninput/.CodepointImeService
+adb shell ime set dev.oparlth.uninput/.CodepointImeService
 ```
 
 普通用户也可以打开「UNiNPUT」应用：**01 启用键盘 → 02 选择键盘 → 在测试框里试打**。
@@ -152,7 +160,7 @@ adb shell ime set dev.codepoint.ime/.CodepointImeService
 | [docs/architecture.md](docs/architecture.md) | 架构：生命周期、状态机、类职责、线程模型、Insets、绘制、扩展点 |
 | [docs/build-and-port.md](docs/build-and-port.md) | 构建管线、签名升级、改配色/尺寸/键位、平板移植、故障排查 |
 | [docs/design-notes.md](docs/design-notes.md) | HTML 原型的逐项对照与取舍（含为什么删掉 CJK 字体切换） |
-| [docs/verification.md](docs/verification.md) | 72 项验证记录与截图索引 |
+| [docs/verification.md](docs/verification.md) | 82 项验证记录与截图索引 |
 | [brand/README.md](brand/README.md) | 新 Logo 源文件、色值与 Android 图标映射 |
 | [docs/layout-edge-audit.md](docs/layout-edge-audit.md) | 极端比例、系统字体 metrics 的边界审计与剩余风险 |
 | [docs/ui-audit.md](docs/ui-audit.md) | 原型 vs Android 的逐项 UI 对照、已知差异与修复批次 |
@@ -164,13 +172,13 @@ adb shell ime set dev.codepoint.ime/.CodepointImeService
 **不需要 Gradle、Android Studio 或网络。**
 
 ```powershell
-pwsh -File tools\build.ps1            # -> dist\codepoint-ime.apk
+pwsh -File tools\build.ps1 -KeystorePath <release.jks> -KeystorePassword <pass> -KeyAlias uninput -KeyPassword <pass>
 pwsh -File tools\build.ps1 -Install   # 构建后 adb install -r
-pwsh -File tools\test.ps1             # 纯 JVM 的 Unicode 规则测试（35 checks）
+pwsh -File tools\test.ps1             # 纯 JVM 的 Unicode 规则测试（56 checks）
 ```
 
 构建管线：`aapt2 compile/link → javac → d8 → zip → zipalign → apksigner`。
-APK 用 `keystore\codepoint-ime.jks` 自签名（别名 / 口令均为 `codepoint`，仅供侧载；上架请换自己的密钥）。
+APK 必须用项目 release keystore 签名；keystore 不进入源码/Release。公开源码不附带生产密钥。
 
 ## 项目结构
 
@@ -178,7 +186,7 @@ APK 用 `keystore\codepoint-ime.jks` 自签名（别名 / 口令均为 `codepoin
 codepoint-ime/
 ├─ app/src/main/
 │  ├─ AndroidManifest.xml          IME service（BIND_INPUT_METHOD）+ 启动 Activity
-│  ├─ java/dev/codepoint/ime/
+│  ├─ java/dev/oparlth/uninput/
 │  │  ├─ CodepointImeService.java  生命周期、码点缓冲、commitText / 退格 / 回车、Insets
 │  │  ├─ SettingsActivity.java     启用 / 选择 / 试打（无 XML 布局）
 │  │  ├─ core/Codepoint.java       纯 JVM 的 Unicode 规则（可离线测试）
@@ -203,7 +211,7 @@ codepoint-ime/
 ├─ docs/design-notes.md            原型到 Android 的逐项对照
 ├─ docs/verification.md            模拟器实测记录
 ├─ docs/changelog.md               版本记录与路线图
-└─ dist/codepoint-ime.apk          已签名产物
+└─ dist/uninput.apk          已签名产物
 ```
 
 ## 和 HTML 原型的关系
@@ -257,7 +265,7 @@ HeliBoard（Apache-2.0，FlorisBoard 的 Java 版分支）为基底更划算。
 
 ## 验证
 
-72 项验证（含 56 项 JVM 检查、APK 契约检查和真机崩溃日志），覆盖 BMP 字符、彩色 emoji、代理区间拒绝、六位上限、长按连删、横屏、
+82 项验证（含 56 项 JVM 检查、APK 契约检查和真机崩溃日志），覆盖 BMP 字符、彩色 emoji、代理区间拒绝、六位上限、长按连删、横屏、
 系统「设置」搜索框内的真实输入与搜索动作、深色应用 / 3 键导航背景验证，以及键帽动画、
 按压圆点相对位置、系统动画开关和设置页按钮的交互验证。详见 [docs/verification.md](docs/verification.md)，
 版本与路线图见 [docs/changelog.md](docs/changelog.md)。

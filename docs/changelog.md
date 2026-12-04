@@ -1,3 +1,53 @@
+## 2.10.1 — 2026-12-04
+
+- 立体键帽顶部高光额外裁到圆角路径，深色下不再从圆角处露出。
+- 设置页页脚只保留版本号。
+- `versionCode 47` / `versionName 2.10.1`；APK 约 478 KB。
+
+## 2.10.0 — 2026-12-04
+
+- 设置底部新增「制作者 / CREDITS」入口，打开独立 About 页。
+- 显示作者 Øparlth Κappa Psi、Wang Yunzheng 与 MIT 许可。
+- 第三方开源许可移入 About 页的大按钮，设置页移除弱许可链接。
+- `versionCode 46` / `versionName 2.10.0`；APK 约 478 KB。
+
+## 2.9.3 — 2026-12-04
+
+- 输入法在 `onStartInputView`/`onConfigurationChanged` 检测应用 locale 变化并重建面板。
+- 解决应用语言已切换、但键盘仍保持旧语言直到 force-stop 的问题。
+- `versionCode 45` / `versionName 2.9.3`；APK 约 470 KB。
+
+## 2.9.2 — 2026-12-04
+
+- 修复输入法本体只跟随系统语言、不跟随应用级 locale 的问题。
+- 新增 `LocaleSupport`，用 `LocaleManager.getApplicationLocales()` 包装 IME service 与面板 context。
+- `versionCode 44` / `versionName 2.9.2`；APK 约 470 KB。
+
+## 2.9.1 — 2026-12-04
+
+- 设置按钮改为自然宽度布局：4/2/1 列自动重排，行内统一高度，长标签不再截断或单独下探。
+- 输入法本体的预览标签、footer 和无障碍连接词改用本地化资源；英文键盘界面生效。
+- `versionCode 43` / `versionName 2.9.1`；APK 约 470 KB。
+
+## 2.9.0 — 2026-12-04
+
+- 统一中英文文案规则：分区标题英文/中文、选项中文+英文标签、说明文字中文。
+- 新增完整 `values-en` 与 `values-zh-rCN`；系统语言自动切换。
+- 新增 `localeConfig`（zh-CN、en），应用详情页可切换语言。
+- `versionCode 42` / `versionName 2.9.0`；APK 约 466 KB。
+
+## 2.8.2 — 2026-12-04
+
+- 修复深色 Material 设置页选项按钮描边过淡的问题。
+- 深色 keyStroke 改用 outline 角色；Material You 蓝与莫奈同时生效。
+- `versionCode 41` / `versionName 2.8.2`；APK 约 462 KB。
+
+## 2.8.1 — 2026-12-04
+
+- 优化 Material 莫奈取色：选中/按压态使用 secondaryContainer，减少整屏单一蓝色倾向。
+- 按 M3 surface container 阶梯混合 neutral 系统色，改善浅色卡片过灰与纯白跳跃。
+- `versionCode 40` / `versionName 2.8.1`；APK 约 462 KB。
+
 ## 2.8.0 — 2026-12-04
 
 - 新增 `DESKTOP ICON / 桌面图标` 开关，可隐藏 Launcher 图标。

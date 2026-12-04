@@ -1,5 +1,8 @@
-Abstract Geometric Typeface — used by UNiNPUT Flat theme keyboard.
-Font file: AbstractGeometricTypeface-Regular.otf
-Family: Abstract Geometric Typeface (Regular v1.100)
-The font name table says "All rights reserved." Embedded with the project
-owner's authorization; do not redistribute as a standalone font.
+Abstract Geometric Typeface
+Copyright (c) 2026 Øparlth Κappa Psi and Wang Yunzheng
+
+License: [placeholder — final font license to be supplied by the authors]
+
+Distributed as part of UNiNPUT. This font is not relicensed under the MIT
+license unless the authors explicitly state so in the final font license.
+Do not redistribute the font as a standalone file.

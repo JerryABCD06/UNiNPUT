@@ -19,7 +19,7 @@
 - [architecture.md](architecture.md) —— IME 生命周期、状态机、类职责、线程模型、Insets、绘制管线、扩展点、技术债。
 - [build-and-port.md](build-and-port.md) —— 离线构建管线（aapt2/javac/d8/zipalign/apksigner）、签名与升级、改配色/尺寸/布局/键位的具体位置、移植到平板/折叠屏、构建故障排查、发布清单。
 - [design-notes.md](design-notes.md) —— 原 HTML 到 Android 的逐项对照、尺寸换算、为什么删掉 SC/TC/HK/JP/KR、与原型的取舍。
-- [verification.md](verification.md) —— 在 Android 17（API 37）环境下的 72 项验证（含代码路径测量）、截图索引、开发过程中修复的问题、环境噪声说明。
+- [verification.md](verification.md) —— 在 Android 17（API 37）环境下的 82 项验证（含代码路径测量）、截图索引、开发过程中修复的问题、环境噪声说明。
 - [layout-edge-audit.md](layout-edge-audit.md) —— 极端比例、系统字体 metrics 的边界审计、已修复项与剩余风险。
 - [../brand/README.md](../brand/README.md) —— 新 Logo 源文件、色值和 Android 图标层映射。
 - [ui-audit.md](ui-audit.md) —— 原型与 1.2.0/1.3.0 的 UI 逐项对照：量化差异、内部一致性、刻意适配与实施记录。
@@ -29,14 +29,14 @@
 
 | 项目 | 值 |
 | --- | --- |
-| 包名 | `dev.codepoint.ime` |
-| IME 组件 | `dev.codepoint.ime/.CodepointImeService` |
-| 版本 | 2.8.0（versionCode 39）· 2026-11-30 当前 / Material You / 平面 FLAT 主题、AGT 字体键盘、方形键高、AOSP 咚咚声/自定义点按音效、音量条、全幅 Logo、安全区适配、小地球修复 |
+| 包名 | `dev.oparlth.uninput` |
+| IME 组件 | `dev.oparlth.uninput/.CodepointImeService` |
+| 版本 | 1.0.0（versionCode 1）· GitHub Release |
 | minSdk / targetSdk / compileSdk | 21 / 36 / 37（本机平台） |
 | 语言 / 依赖 | Java 8 风格，无 AndroidX、无第三方库、无网络 |
-| APK | `dist/codepoint-ime.apk`，约 462 KB（含字体），仅 `android.permission.VIBRATE` |
+| APK | `dist/uninput.apk`，约 482 KB（含字体），仅 `android.permission.VIBRATE` |
 | 构建 | `tools/build.ps1`（离线，不需要 Gradle） |
-| 逻辑测试 | `tools/test.ps1`（35 checks，纯 JVM） |
+| 逻辑测试 | `tools/test.ps1`（56 checks，纯 JVM） |
 
 > 验证用的模拟器在完成后已关闭并清理；仓库不包含模拟器、AVD 或构建缓存。
 

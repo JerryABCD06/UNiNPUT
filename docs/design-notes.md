@@ -102,6 +102,50 @@ Android 输入法和网页有一个根本区别：**IME 只负责产生文本，
 `HEX IME / UNICODE`，比原来的 `CODE POINT IME / UNICODE` 更贴近新版品牌。
 
 
+## 2.10.1：高光贴合与页脚
+
+- 深色 Current 键帽高光在矩形 clip 下会从圆角上缘露出；现在先裁到 inner 圆角路径，再裁顶部条带。
+- 设置页版本页脚只保留版本号，移除品牌/原型/无第三方库说明。
+
+## 2.10.0：制作者页
+
+- 设置底部新增制作者入口，打开独立 About 页；作者 Øparlth Κappa Psi、Wang Yunzheng，MIT。
+- 第三方开源许可从设置底部的弱链接移入 About 页的 54dp 大按钮，继续使用完整许可对话框。
+- 中英文/zh-CN 三套资源同步。
+
+## 2.9.3：输入法语言热更新
+
+- 记录 `panelLocaleTag`；`onStartInputView`/`onConfigurationChanged` 发现应用 locale 变化时重建面板。
+- 不再依赖强制停止输入法服务才应用新语言。
+
+## 2.9.2：输入法跟随应用语言
+
+- `InputMethodService` 的 base resources 默认可能沿用系统 locale，不自动继承应用级 locale。
+- 新增 `LocaleSupport`：API 33+ 读取 `LocaleManager.getApplicationLocales()`，用 `createConfigurationContext` 包装 service/panel context。
+- 系统 en + 应用 zh-CN 时，设置页和输入法本体均显示中文。
+
+## 2.9.1：响应式设置与输入法本地化
+
+- `ChoiceLayout` 按文本自然宽度决定 4/2/1 列，行内按钮统一到最高高度；顶部两按钮过长时自动堆叠。
+- 输入法预览标签、footer、无障碍连接词全部使用字符串资源；服务 context 跟随应用 locale。
+
+## 2.9.0：中英文资源
+
+- 中文基资源：分区标题 `ENGLISH / 中文`，选项值 `中文 ENGLISH`，说明文字中文，品牌名保留。
+- English：`values-en` 纯英文；中文（中国）：`values-zh-rCN`。
+- `res/xml/locales_config.xml` 注册 `zh-CN`、`en`，Manifest 增加 `android:localeConfig`。
+
+## 2.8.2：深色选项描边
+
+- 深色 Material 的 keyStroke 从 outlineVariant 提升为 outline；选项按钮、卡片和输入框边框在深色背景上可见。
+- Material You 蓝与 Material 莫奈共用，不改变浅色。
+
+## 2.8.1：莫奈取色优化
+
+- 选中态/按压态从 primaryContainer 改为 Material 3 的 secondaryContainer/onSecondaryContainer。
+- 系统 neutral 只有 0/50/100 等档位；在 98/96/92 的 surface container 缺失处，用相邻 neutral 混色补齐。
+- 仍全部来自 `system_accent*` / `system_neutral*`；Material You 蓝不受影响。
+
 ## 2.8.0：隐藏桌面图标
 
 - 新增 `LauncherAlias` activity-alias，所有 MAIN/LAUNCHER 只放在 alias 上。

@@ -8,15 +8,19 @@
 [CmdletBinding()]
 param(
   [string]$SdkRoot = "",
-  [string]$Apk = ""
+  [string]$Apk = "",
+  [string]$KeystorePath = $env:UNINPUT_KEYSTORE,
+  [string]$KeystorePassword = $env:UNINPUT_KEYSTORE_PASSWORD,
+  [string]$KeyAlias = $env:UNINPUT_KEY_ALIAS,
+  [string]$KeyPassword = $env:UNINPUT_KEY_PASSWORD
 )
 
 $ErrorActionPreference = "Stop"
 $ProjectRoot = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
-if (-not $Apk) { $Apk = Join-Path $ProjectRoot "dist\codepoint-ime.apk" }
+if (-not $Apk) { $Apk = Join-Path $ProjectRoot "dist\uninput.apk" }
 if (-not (Test-Path $Apk)) {
   Write-Host "[install] $Apk not found - building first" -ForegroundColor Yellow
-  & (Join-Path $ProjectRoot "tools\build.ps1")
+  & (Join-Path $ProjectRoot "tools\build.ps1") -KeystorePath $KeystorePath -KeystorePassword $KeystorePassword -KeyAlias $KeyAlias -KeyPassword $KeyPassword
   if ($LASTEXITCODE -ne 0) { exit 1 }
 }
 
@@ -28,7 +32,7 @@ if (-not $SdkRoot) {
 $adb = Join-Path $SdkRoot "platform-tools\adb.exe"
 if (-not (Test-Path $adb)) { Write-Host "[install] adb not found under $SdkRoot" -ForegroundColor Red; exit 1 }
 
-$imeId = "dev.codepoint.ime/.CodepointImeService"
+$imeId = "dev.oparlth.uninput/.CodepointImeService"
 
 Write-Host "[install] adb install -r $Apk" -ForegroundColor Cyan
 & $adb install -r $Apk
@@ -40,5 +44,5 @@ Write-Host "[install] enabling $imeId" -ForegroundColor Cyan
 & $adb shell settings get secure default_input_method
 
 Write-Host "[install] opening settings screen" -ForegroundColor Cyan
-& $adb shell am start -n dev.codepoint.ime/.SettingsActivity | Out-Null
+& $adb shell am start -n dev.oparlth.uninput/.SettingsActivity | Out-Null
 Write-Host "[install] done. Tap the TEST FIELD to try 4F60 -> 你" -ForegroundColor Green

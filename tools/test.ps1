@@ -8,7 +8,7 @@ $OutDir = Join-Path $ProjectRoot "build\test-classes"
 if (Test-Path $OutDir) { Remove-Item $OutDir -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 
-$core = Get-ChildItem (Join-Path $ProjectRoot "app\src\main\java\dev\codepoint\ime\core") -Filter *.java |
+$core = Get-ChildItem (Join-Path $ProjectRoot "app\src\main\java\dev\oparlth\uninput\core") -Filter *.java |
   Select-Object -ExpandProperty FullName
 $test = Join-Path $ProjectRoot "tools\test\CodepointTest.java"
 

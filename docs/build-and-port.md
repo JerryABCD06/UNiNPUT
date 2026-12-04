@@ -22,12 +22,12 @@ SDK 根目录按以下顺序探测：`-SdkRoot` 参数 → `ANDROID_SDK_ROOT` �
 ```powershell
 cd codepoint-ime
 
-pwsh -File tools\build.ps1                 # 构建 -> dist\codepoint-ime.apk
+pwsh -File tools\build.ps1 -KeystorePath <release.jks> -KeystorePassword <pass> -KeyAlias uninput -KeyPassword <pass>
 pwsh -File tools\build.ps1 -Install        # 构建后 adb install -r
 pwsh -File tools\build.ps1 -SkipClean      # 不清空 build/（调试脚本时更快）
 pwsh -File tools\build.ps1 -SdkRoot "D:\Android\Sdk"
 
-pwsh -File tools\test.ps1                  # 纯 JVM 逻辑测试（35 checks）
+pwsh -File tools\test.ps1                  # 纯 JVM 逻辑测试（56 checks）
 pwsh -File tools\install.ps1               # 安装 + 启用 + 选中 + 打开设置页
 ```
 
@@ -35,9 +35,9 @@ pwsh -File tools\install.ps1               # 安装 + 启用 + 选中 + 打开�
 
 | 文件 | 说明 |
 | --- | --- |
-| `dist/codepoint-ime.apk` | 最终签名 APK（约 462 KB，含字体） |
+| `dist/uninput.apk` | 最终签名 APK（约 482 KB，含字体） |
 | `build/` | 中间产物（res.zip、base.apk、classes.dex、aligned.apk、stage 目录），可随时删除 |
-| `keystore/codepoint-ime.jks` | 本地自签名密钥（首次构建自动生成） |
+| 外部 release keystore | 不进入项目；通过 `-KeystorePath`/环境变量提供 |
 
 ## 3. 管线拆解
 
@@ -52,7 +52,7 @@ pwsh -File tools\install.ps1               # 安装 + 启用 + 选中 + 打开�
 | 脱糖/Dex | `d8 --min-api 21 --lib android.jar --output build/dex classes.jar` | 生成 `classes.dex` |
 | 组装 | 解包 `base.apk` + 塞入 `classes.dex`，再按条目重新 zip | 见下面的压缩与对齐说明 |
 | 对齐 | `zipalign -f -p 4 unsigned.apk aligned.apk` | 4 字节对齐；`resources.arsc` 等未压缩条目必须对齐 |
-| 签名 | `apksigner sign --ks ... --out dist/codepoint-ime.apk aligned.apk` | v1/v2/v3 签名 |
+| 签名 | `apksigner sign --ks ... --out dist/uninput.apk aligned.apk` | v1/v2/v3 签名 |
 | 校验 | `apksigner verify --print-certs` | 打印证书指纹 |
 
 ### 为什么重新 zip 而不是往 APK 里追加
@@ -73,8 +73,8 @@ pwsh -File tools\install.ps1               # 安装 + 启用 + 选中 + 打开�
 `build.ps1` 顶部：
 
 ```powershell
-$VersionCode = 39
-$VersionName = "2.8.0"
+$VersionCode = 1
+$VersionName = "1.0.0"
 $MinSdk = 21
 $TargetSdk = 36
 ```
@@ -83,16 +83,14 @@ $TargetSdk = 36
 
 ## 4. 签名、升级与密钥
 
-- 首次构建会用 `keytool` 生成 `keystore/codepoint-ime.jks`：
-  PKCS12，别名 `codepoint`，store/key 口令都是 `codepoint`，RSA 2048，有效期 30 年。
-- **这个密钥只适合侧载/自用**，不要用于公开分发；要上架请换自己的密钥并妥善保管。
-- 覆盖安装（`adb install -r`）要求签名一致。如果删掉 keystore，下一次构建会重新生成，
-  签名变化 → 必须先卸载旧版（会丢失应用数据，本项目没有数据）。
+- 构建脚本要求显式传入 release keystore：`-KeystorePath`、`-KeystorePassword`、`-KeyAlias`、`-KeyPassword`，或对应的 `UNINPUT_*` 环境变量。
+- 生产密钥不进入 Git、源码 ZIP 或 GitHub Release；离线备份。
+- 覆盖安装（`adb install -r`）要求签名一致；换 key 后必须卸载旧版。
 - Android 在**输入法应用更新后会重置默认输入法**（安全机制）。升级后重新执行：
 
 ```powershell
-adb shell ime enable dev.codepoint.ime/.CodepointImeService
-adb shell ime set dev.codepoint.ime/.CodepointImeService
+adb shell ime enable dev.oparlth.uninput/.CodepointImeService
+adb shell ime set dev.oparlth.uninput/.CodepointImeService
 ```
 
 - 修改包名/签名后，旧的 IME 组件会留在系统里，记得先 `ime disable` 再卸载。
@@ -159,10 +157,10 @@ KEY_STROKE, KEY_SHADOW, ON_INK_LABEL, ON_INK_DIVIDER, ON_INK_INSET
 ## 7. 手动测试清单（模拟器 / 真机）
 
 ```powershell
-adb install -r dist\codepoint-ime.apk
-adb shell ime enable dev.codepoint.ime/.CodepointImeService
-adb shell ime set dev.codepoint.ime/.CodepointImeService
-adb shell am start -n dev.codepoint.ime/.SettingsActivity
+adb install -r dist\uninput.apk
+adb shell ime enable dev.oparlth.uninput/.CodepointImeService
+adb shell ime set dev.oparlth.uninput/.CodepointImeService
+adb shell am start -n dev.oparlth.uninput/.SettingsActivity
 ```
 
 逐项确认：
@@ -245,7 +243,7 @@ adb shell cat /sdcard/ui.xml
 - [ ] `aapt2 dump permissions` 仍然为空；`aapt2 badging` 的 `provides-component:'ime'` 存在。
 - [ ] 更新 `docs/changelog.md` 与 `docs/verification.md`。
 - [ ] 重新生成截图（如果 UI 变了）。
-- [ ] 不要提交 `build/`；`dist/` 与 `keystore/` 是否提交按分发方式决定。
+- [ ] 不要提交 `build/`、`dist/`、`keystore/`；源码包和 Release 中不得出现生产密钥。
 
 ## 10. 背景透出问题（1.1.0）
 

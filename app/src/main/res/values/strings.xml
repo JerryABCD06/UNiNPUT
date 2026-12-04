@@ -28,7 +28,7 @@
     <string name="guide_04">U+0000 — U+10FFFF 之外，以及代理区间 D800–DFFF，会被拒绝。</string>
     <string name="guide_05">码点直接写入光标处，不经过候选词，也不改变输入框里的其他文本。</string>
     <string name="guide_06">点按左侧 Logo／齿轮：打开设置页。</string>
-    <string name="settings_footer">v2.8.0&#160;&#160;·&#160;&#160;UNiNPUT&#160;&#160;·&#160;&#160;PORTED FROM THE 16-KEY HTML PROTOTYPE&#160;&#160;·&#160;&#160;NO NETWORK / NO THIRD-PARTY LIBS</string>
+    <string name="settings_footer">v1.0.0</string>
     <string name="licenses_entry">OPEN SOURCE LICENSES / 开源许可</string>
     <string name="licenses_title">OPEN SOURCE / 开源许可</string>
     <string name="close">关闭</string>
@@ -39,22 +39,22 @@
     <string name="action_keyboard_settings">01&#160;&#160;键盘设置</string>
     <string name="action_switch_keyboard">02&#160;&#160;切换键盘</string>
     <string name="pref_theme_style_title">THEME STYLE / 主题风格</string>
-    <string name="pref_theme_style_current">立体</string>
+    <string name="pref_theme_style_current">立体 SOLID</string>
     <string name="pref_theme_style_material">Material You 蓝</string>
     <string name="pref_theme_style_monet">Material 莫奈</string>
     <string name="pref_theme_style_flat">平面 FLAT</string>
     <string name="pref_theme_mode_title">THEME / 主题</string>
-    <string name="pref_theme_system">跟随系统</string>
+    <string name="pref_theme_system">跟随系统 SYSTEM</string>
     <string name="pref_theme_light">浅色 LIGHT</string>
     <string name="pref_theme_dark">深色 DARK</string>
     <string name="pref_preview_title">PREVIEW / 预览条</string>
     <string name="pref_preview_compact">紧凑 COMPACT</string>
     <string name="pref_preview_faithful">忠实 FAITHFUL</string>
     <string name="pref_height_title">KEY HEIGHT / 键区高度</string>
-    <string name="pref_height_compact">紧凑</string>
-    <string name="pref_height_normal">标准</string>
-    <string name="pref_height_tall">高</string>
-    <string name="pref_height_square">方形</string>
+    <string name="pref_height_compact">紧凑 COMPACT</string>
+    <string name="pref_height_normal">标准 NORMAL</string>
+    <string name="pref_height_tall">高 TALL</string>
+    <string name="pref_height_square">方形 SQUARE</string>
     <string name="pref_shadow_title">SOFT SHADOW / 柔和阴影</string>
     <string name="pref_shadow_on">开 ON</string>
     <string name="pref_shadow_off">关 OFF</string>
@@ -67,10 +67,10 @@
     <string name="pref_haptic_on">开 ON</string>
     <string name="pref_sound_title">TAP SOUND / 点按音效</string>
     <string name="pref_sound_off">关 OFF</string>
-    <string name="pref_sound_dong">咚咚声</string>
+    <string name="pref_sound_dong">咚咚声 DONG</string>
     <string name="pref_sound_custom">自定义 CUSTOM</string>
 
-    <string name="keyboard_footer">U+0000 — U+10FFFF&#160;&#160;/&#160;&#160;18 KEYS&#160;&#160;/&#160;&#160;6 DIGITS MAX</string>
+    <string name="keyboard_footer">U+0000 — U+10FFFF&#160;&#160;/&#160;&#160;18 个键&#160;&#160;/&#160;&#160;最多 6 位</string>
     <string name="key_input">输入 %1$s</string>
     <string name="key_backspace">退格</string>
     <string name="key_enter">回车</string>
@@ -81,8 +81,8 @@
     <string name="preview_label_code">CODE POINT / 码点</string>
     <string name="preview_label_invalid">CODE POINT / 无效码点</string>
     <string name="preview_label_glyph">GLYPH / 字符</string>
-    <string name="preview_label_no_glyph">NO GLYPH</string>
-    <string name="preview_label_invisible">GLYPH / 不可见</string>
+    <string name="preview_label_no_glyph">无字形 NO GLYPH</string>
+    <string name="preview_label_invisible">不可见 INVISIBLE</string>
 
     <string name="error_audio_unreadable">无法读取该音频文件</string>
     <string name="error_audio_too_large">音频文件过大</string>
@@ -105,4 +105,17 @@
     <string name="hide_launcher_note">隐藏后仍可点键盘左侧 Logo／齿轮进入设置。</string>
     <string name="toast_hide_icon">桌面图标已隐藏；可从键盘左侧 Logo／齿轮进入设置</string>
     <string name="toast_show_icon">桌面图标已恢复</string>
+    <string name="a11y_join">，</string>
+    <string name="credits_footer">制作者 / CREDITS</string>
+    <string name="credits_title">制作者</string>
+    <string name="credits_subtitle">CREDITS / ABOUT</string>
+    <string name="credits_intro">UNiNPUT 由以下作者制作，并以 MIT 许可发布。</string>
+    <string name="credits_authors_title">作者 / AUTHORS</string>
+    <string name="credits_author_1">Øparlth Κappa Psi</string>
+    <string name="credits_author_2">Wang Yunzheng</string>
+    <string name="credits_license_title">许可 / LICENSE</string>
+    <string name="credits_license_value">MIT</string>
+    <string name="credits_license_note">本项目的源代码与设计以 MIT License 发布。</string>
+    <string name="credits_oss">第三方开源许可 / OPEN SOURCE LICENSES</string>
+    <string name="credits_back">返回 / BACK</string>
 </resources>

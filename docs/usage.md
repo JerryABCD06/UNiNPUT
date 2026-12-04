@@ -17,9 +17,9 @@
 ### 2.1 有电脑（adb）
 
 ```powershell
-adb install -r codepoint-ime\dist\codepoint-ime.apk
-adb shell ime enable dev.codepoint.ime/.CodepointImeService
-adb shell ime set dev.codepoint.ime/.CodepointImeService
+adb install -r uninput\dist\uninput.apk
+adb shell ime enable dev.oparlth.uninput/.CodepointImeService
+adb shell ime set dev.oparlth.uninput/.CodepointImeService
 ```
 
 或者直接用项目里的脚本（会自动构建、安装、启用、选中并打开设置页）：
@@ -30,7 +30,7 @@ pwsh -File codepoint-ime\tools\install.ps1
 
 ### 2.2 只有手机
 
-1. 把 `codepoint-ime.apk` 传到手机并安装（允许「安装未知来源应用」）。
+1. 把 `uninput.apk` 传到手机并安装（允许「安装未知来源应用」）。
 2. 打开应用「UNiNPUT」。
 3. 点 **01 启用键盘** → 在系统设置里启用「UNiNPUT」。
 4. 返回应用，点 **02 选择键盘**（或点系统键盘选择器）→ 选中「UNiNPUT」。
@@ -253,9 +253,9 @@ pwsh -File codepoint-ime\tools\install.ps1
 - 自我复核：
 
 ```powershell
-# 应当输出 package: dev.codepoint.ime 和 uses-permission: android.permission.VIBRATE
+# 应当输出 package: dev.oparlth.uninput 和 uses-permission: android.permission.VIBRATE
 & "$env:LOCALAPPDATA\Android\Sdk\build-tools\36.0.0\aapt2.exe" dump permissions `
-  codepoint-ime\dist\codepoint-ime.apk
+  uninput\dist\uninput.apk
 ```
 
 ## 6. 常见问题
@@ -264,7 +264,7 @@ pwsh -File codepoint-ime\tools\install.ps1
 
 - 刚安装时系统扫描有延迟：等 1–2 秒，或在应用里重新点「01 启用键盘」。
 - 用 `adb shell ime list -a` 确认系统是否识别到：
-  `dev.codepoint.ime/.CodepointImeService`。
+  `dev.oparlth.uninput/.CodepointImeService`。
 - 部分 ROM 需要重启一次才刷新输入法列表。
 
 ### `adb shell ime set` 报 `Unknown input method`
@@ -275,7 +275,7 @@ pwsh -File codepoint-ime\tools\install.ps1
 ### 更新 APK 后键盘变回 Gboard
 
 Android 的安全机制：**应用更新会重置默认输入法**。重新执行
-`adb shell ime set dev.codepoint.ime/.CodepointImeService`，或在系统键盘列表里重新选中。
+`adb shell ime set dev.oparlth.uninput/.CodepointImeService`，或在系统键盘列表里重新选中。
 
 ### 点了输入框但键盘不出来
 
@@ -315,8 +315,8 @@ Android 的安全机制：**应用更新会重置默认输入法**。重新执�
 先切回其他键盘，再卸载：
 
 ```powershell
-adb shell ime disable dev.codepoint.ime/.CodepointImeService
-adb uninstall dev.codepoint.ime
+adb shell ime disable dev.oparlth.uninput/.CodepointImeService
+adb uninstall dev.oparlth.uninput
 ```
 
 或在系统设置里停用后，从应用列表卸载。

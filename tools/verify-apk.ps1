@@ -3,13 +3,13 @@
 param(
   [string]$Apk = "",
   [string]$SdkRoot = "",
-  [int]$ExpectedVersionCode = 39,
-  [string]$ExpectedVersionName = "2.8.0"
+  [int]$ExpectedVersionCode = 1,
+  [string]$ExpectedVersionName = "1.0.0"
 )
 
 $ErrorActionPreference = "Stop"
 $ProjectRoot = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
-if (-not $Apk) { $Apk = Join-Path $ProjectRoot "dist\codepoint-ime.apk" }
+if (-not $Apk) { $Apk = Join-Path $ProjectRoot "dist\uninput.apk" }
 if (-not (Test-Path -LiteralPath $Apk)) { throw "APK not found: $Apk" }
 if (-not $SdkRoot) {
   $SdkRoot = $env:ANDROID_HOME
@@ -21,6 +21,9 @@ if (-not (Test-Path -LiteralPath $aapt2)) { throw "aapt2 not found: $aapt2" }
 
 $badging = & $aapt2 dump badging $Apk 2>&1 | Out-String
 $packageLine = ($badging -split "`n" | Where-Object { $_ -like "package:*" } | Select-Object -First 1)
+if ($packageLine -notmatch "name='dev.oparlth.uninput'") {
+  throw "unexpected package in: $packageLine"
+}
 if ($packageLine -notmatch "versionCode='$ExpectedVersionCode'") {
   throw "unexpected versionCode in: $packageLine"
 }
@@ -58,4 +61,4 @@ try {
   $zip.Dispose()
 }
 
-Write-Host "PASS  version=$ExpectedVersionName ($ExpectedVersionCode), permission=VIBRATE, OGG=Stored, licenses=4"
+Write-Host "PASS  package=dev.oparlth.uninput version=$ExpectedVersionName ($ExpectedVersionCode), permission=VIBRATE, OGG=Stored, licenses=4"

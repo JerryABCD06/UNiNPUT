@@ -1,5 +1,5 @@
 <#
-  Offline APK build for "U+ 码点输入" (Codepoint IME).
+  Offline APK build for UNiNPUT.
 
   Uses only the Android SDK command line tools that ship with a normal
   Android Studio install -- no Gradle, no network, no third party deps:
@@ -11,14 +11,18 @@
       zipalign, apksigner -> aligned + signed apk
 
   Usage:
-      pwsh -File tools\build.ps1              # build dist/codepoint-ime.apk
+      pwsh -File tools\build.ps1              # build dist/uninput.apk
       pwsh -File tools\build.ps1 -Install     # build + adb install -r
 #>
 [CmdletBinding()]
 param(
   [string]$SdkRoot = "",
   [switch]$Install,
-  [switch]$SkipClean
+  [switch]$SkipClean,
+  [string]$KeystorePath = $env:UNINPUT_KEYSTORE,
+  [string]$KeystorePassword = $env:UNINPUT_KEYSTORE_PASSWORD,
+  [string]$KeyAlias = $env:UNINPUT_KEY_ALIAS,
+  [string]$KeyPassword = $env:UNINPUT_KEY_PASSWORD
 )
 
 $ErrorActionPreference = "Stop"
@@ -36,13 +40,14 @@ $ClassDir    = Join-Path $BuildDir "classes"
 $DexDir      = Join-Path $BuildDir "dex"
 $ApkStageDir = Join-Path $BuildDir "apk-stage"
 $DistDir     = Join-Path $ProjectRoot "dist"
-$DistApk     = Join-Path $DistDir "codepoint-ime.apk"
-$Keystore    = Join-Path $ProjectRoot "keystore\codepoint-ime.jks"
-$KeystorePass = "codepoint"
-$KeyAlias    = "codepoint"
+$DistApk     = Join-Path $DistDir "uninput.apk"
+$Keystore    = $KeystorePath
+$KeystorePass = $KeystorePassword
+if ([string]::IsNullOrWhiteSpace($KeyAlias)) { $KeyAlias = "uninput" }
+if ([string]::IsNullOrWhiteSpace($KeyPassword)) { $KeyPassword = $KeystorePass }
 
-$VersionCode = 39
-$VersionName = "2.8.0"
+$VersionCode = 1
+$VersionName = "1.0.0"
 $MinSdk = 21
 $TargetSdk = 36
 
@@ -168,13 +173,12 @@ $AlignedApk = Join-Path $BuildDir "aligned.apk"
 if ($LASTEXITCODE -ne 0) { Fail "zipalign failed." }
 
 # --------------------------------------------------------------- sign -----
-if (-not (Test-Path $Keystore)) {
-  Step "generating local keystore"
-  & keytool -genkeypair -v -keystore $Keystore -storetype PKCS12 `
-    -alias $KeyAlias -keyalg RSA -keysize 2048 -validity 10950 `
-    -storepass $KeystorePass -keypass $KeystorePass `
-    -dname "CN=Codepoint IME, OU=local, O=codepoint, L=local, ST=local, C=CN" | Out-Null
-  if ($LASTEXITCODE -ne 0) { Fail "keytool failed." }
+if ([string]::IsNullOrWhiteSpace($Keystore) -or
+    [string]::IsNullOrWhiteSpace($KeystorePass)) {
+  Fail "Release keystore not configured. Pass -KeystorePath/-KeystorePassword or set UNINPUT_KEYSTORE/UNINPUT_KEYSTORE_PASSWORD."
+}
+if (-not (Test-Path -LiteralPath $Keystore)) {
+  Fail "Release keystore not found: $Keystore"
 }
 
 Step "apksigner"

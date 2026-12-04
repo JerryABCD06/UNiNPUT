@@ -1,6 +1,6 @@
-import dev.codepoint.ime.core.Codepoint;
-import dev.codepoint.ime.core.InputSession;
-import dev.codepoint.ime.core.InputState;
+import dev.oparlth.uninput.core.Codepoint;
+import dev.oparlth.uninput.core.InputSession;
+import dev.oparlth.uninput.core.InputState;
 
 /**
  * Plain JVM checks for the Unicode/presentation rules of the keyboard.

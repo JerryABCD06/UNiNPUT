@@ -3,7 +3,7 @@
 本文说明这个输入法**怎么运转**：系统如何把键盘叫起来、按键如何变成字符、
 自定义绘制的分层、线程与 Insets 的处理，以及以后要扩展时应该改哪里。
 
-代码全部在 `app/src/main/java/dev/codepoint/ime/`，约 1.5k 行 Java，没有 AndroidX / 第三方库。
+代码全部在 `app/src/main/java/dev/oparlth/uninput/`，约 1.5k 行 Java，没有 AndroidX / 第三方库。
 
 ## 1. 总览
 
@@ -15,7 +15,7 @@ flowchart LR
     subgraph App["目标应用（任意）"]
         EV[EditText / 自定义 View]
     end
-    subgraph IME["dev.codepoint.ime 进程"]
+    subgraph IME["dev.oparlth.uninput 进程"]
         SVC[CodepointImeService]
         PANEL[ImePanelView]
         PREVIEW[PreviewStripView]
@@ -111,7 +111,7 @@ stateDiagram-v2
 ## 4. 类职责
 
 ```
-dev.codepoint.ime
+dev.oparlth.uninput
 ├─ CodepointImeService        IME 生命周期、输入动作、Insets、设置入口、配置快照比较
 ├─ AppearanceConfig           Prefs + Theme 的不可变快照，Service/View 的单一配置入口
 ├─ SettingsActivity           启用/选择/试打/外观设置/用法（纯代码布局）
